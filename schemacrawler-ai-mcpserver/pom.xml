@@ -8,11 +8,11 @@
   <parent>
     <groupId>us.fatehi</groupId>
     <artifactId>schemacrawler-ai-aggregator</artifactId>
-    <version>18.0.4-1</version>
+    <version>18.0.5-1</version>
     <relativePath>../pom.xml</relativePath>
   </parent>
   <artifactId>schemacrawler-ai-mcpserver</artifactId>
-  <version>18.0.4-1</version>
+  <version>18.0.5-1</version>
   <packaging>jar</packaging>
 
   <name>SchemaCrawler AI - MCP Server</name>
