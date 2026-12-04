@@ -1,13 +1,13 @@
 # ========================================================================
 # SchemaCrawler AI
 # http://www.schemacrawler.com
-# Copyright (c) 2000-2026, Sualeh Fatehi <sualeh@hotmail.com>.
+# Copyright (c) 2000-2027, Sualeh Fatehi <sualeh@hotmail.com>.
 # All rights reserved.
 # SPDX-License-Identifier: BUSL-1.1
 # ========================================================================
 
 # Provided arguments
-ARG FROM_IMAGE=schemacrawler/schemacrawler:v18.0.4
+ARG FROM_IMAGE=schemacrawler/schemacrawler:v18.0.5
 
 # BUILDER stage - Build SchemaCrawler AI
 FROM maven:3.10-eclipse-temurin-25 AS builder
