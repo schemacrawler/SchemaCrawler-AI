@@ -26,6 +26,7 @@ import schemacrawler.schema.Routine;
 import schemacrawler.schema.Table;
 import schemacrawler.schema.Trigger;
 import schemacrawler.tools.utility.EntityModelType;
+import schemacrawler.vocabulary.TermUsage;
 import schemacrawler.vocabulary.Vocabulary;
 import schemacrawler.vocabulary.VocabularyTerm;
 import us.fatehi.utility.Builder;
@@ -109,7 +110,7 @@ public final class CompactCatalogBuilder implements Builder<CatalogDocument> {
     requireNonNull(table, "No table provided");
     final EntityModelType entityType = EntityModelType.from(table);
     final TableDocument tableDocument =
-        new TableDocument(table, entityType, additionalTableDetails, buildTermDocuments(table));
+        new TableDocument(table, entityType, additionalTableDetails, buildTermUsages(table));
     return tableDocument;
   }
 
@@ -159,14 +160,14 @@ public final class CompactCatalogBuilder implements Builder<CatalogDocument> {
    * The terms to show for a table: the first terms it uses, in global rank order, if terms were
    * requested and the vocabulary is trusted, and none otherwise.
    */
-  private List<TermDocument> buildTermDocuments(final Table table) {
+  private List<TermUsage> buildTermUsages(final Table table) {
     final boolean termsRequested = additionalTableDetails.getOrDefault(TERMS, false);
     if (!termsRequested || vocabulary == null || !vocabulary.isTrusted()) {
       return List.of();
     }
     final List<VocabularyTerm> terms = vocabulary.termsOf(table.key());
     return terms.subList(0, Math.min(MAX_TERMS_PER_TABLE, terms.size())).stream()
-        .map(TermDocument::new)
+        .map(TermUsage::new)
         .toList();
   }
 }

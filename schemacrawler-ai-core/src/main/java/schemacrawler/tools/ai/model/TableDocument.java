@@ -38,6 +38,7 @@ import schemacrawler.schema.Index;
 import schemacrawler.schema.Table;
 import schemacrawler.schema.Trigger;
 import schemacrawler.tools.utility.EntityModelType;
+import schemacrawler.vocabulary.TermUsage;
 import tools.jackson.databind.PropertyNamingStrategies;
 import tools.jackson.databind.annotation.JsonNaming;
 import tools.jackson.databind.node.ObjectNode;
@@ -73,7 +74,7 @@ public final class TableDocument extends BaseObjectDocument {
   private final Collection<TriggerDocument> triggers;
   private final Collection<BaseObjectDocument> usedByObjects;
   private final Map<String, String> attributes;
-  private final List<TermDocument> terms;
+  private final List<TermUsage> terms;
   private final EntityModelType entityType;
 
   private final String definition;
@@ -82,7 +83,7 @@ public final class TableDocument extends BaseObjectDocument {
       final Table table,
       final EntityModelType entityType,
       final Map<AdditionalTableDetails, Boolean> tableDetails,
-      final List<TermDocument> tableTerms) {
+      final List<TermUsage> tableTerms) {
     super(table);
     final Map<AdditionalTableDetails, Boolean> details = defaults(tableDetails);
 
@@ -225,7 +226,7 @@ public final class TableDocument extends BaseObjectDocument {
    *
    * @return Terms, or null if there are none to show
    */
-  public List<TermDocument> getTerms() {
+  public List<TermUsage> getTerms() {
     return terms;
   }
 

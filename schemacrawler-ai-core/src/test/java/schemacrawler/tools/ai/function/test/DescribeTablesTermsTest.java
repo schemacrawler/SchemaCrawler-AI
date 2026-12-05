@@ -122,7 +122,7 @@ public class DescribeTablesTermsTest extends AbstractFunctionTest {
     assertThat(terms.size(), is(CompactCatalogBuilder.MAX_TERMS_PER_TABLE));
     for (int i = 0; i < terms.size(); i++) {
       assertThat(terms.get(i).get("word").asString(), is(allTerms.get(i).word()));
-      assertThat(terms.get(i).get("objects").asInt(), is(allTerms.get(i).objectCount()));
+      assertThat(terms.get(i).get("count").asInt(), is(allTerms.get(i).objectCount()));
       // The stem is not shown
       assertThat(terms.get(i).has("stem"), is(false));
     }

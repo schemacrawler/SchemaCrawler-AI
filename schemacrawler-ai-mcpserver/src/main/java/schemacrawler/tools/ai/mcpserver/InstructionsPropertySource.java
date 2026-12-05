@@ -20,7 +20,7 @@ import java.util.Map;
 import org.springframework.core.env.MapPropertySource;
 import schemacrawler.tools.ai.mcpserver.server.DatabaseIdentity;
 import schemacrawler.tools.ai.mcpserver.utility.VocabularyTerms;
-import schemacrawler.tools.ai.model.TermDocument;
+import schemacrawler.vocabulary.TermUsage;
 import schemacrawler.vocabulary.Vocabulary;
 import us.fatehi.utility.ioresource.ClasspathInputResource;
 
@@ -70,13 +70,13 @@ public class InstructionsPropertySource extends MapPropertySource {
   }
 
   private static String createTermsSection(final Vocabulary vocabulary) {
-    final List<TermDocument> terms = VocabularyTerms.displayTerms(vocabulary);
+    final List<TermUsage> terms = VocabularyTerms.displayTerms(vocabulary);
     if (terms.isEmpty()) {
       return "";
     }
     final String termList =
         terms.stream()
-            .map(term -> "%s (%d)".formatted(term.word(), term.objects()))
+            .map(term -> "%s (%d)".formatted(term.word(), term.count()))
             .collect(joining(", "));
     return """
 

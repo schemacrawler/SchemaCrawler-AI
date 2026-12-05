@@ -234,7 +234,7 @@ public class ToolProviderTest {
       final VocabularyTerm firstTerm = trustedVocabulary.terms().get(0);
       assertThat(trusted.get("terms").size(), is(trustedVocabulary.terms().size()));
       assertThat(trusted.get("terms").get(0).get("word").asString(), is(firstTerm.word()));
-      assertThat(trusted.get("terms").get(0).get("objects").asInt(), is(firstTerm.objectCount()));
+      assertThat(trusted.get("terms").get(0).get("count").asInt(), is(firstTerm.objectCount()));
       assertThat(trusted.get("terms_usage").asString(), is(VocabularyTerms.USAGE_SENTENCE));
       // Existing contents are unchanged
       assertThat(trusted.get("database_server"), is(withoutVocabulary.get("database_server")));

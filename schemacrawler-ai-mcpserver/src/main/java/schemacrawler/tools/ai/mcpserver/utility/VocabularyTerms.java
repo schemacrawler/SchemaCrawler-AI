@@ -11,7 +11,7 @@ package schemacrawler.tools.ai.mcpserver.utility;
 import static schemacrawler.tools.ai.utility.JsonUtility.mapper;
 
 import java.util.List;
-import schemacrawler.tools.ai.model.TermDocument;
+import schemacrawler.vocabulary.TermUsage;
 import schemacrawler.vocabulary.Vocabulary;
 import schemacrawler.vocabulary.VocabularyTerm;
 import tools.jackson.databind.node.ObjectNode;
@@ -42,7 +42,7 @@ public final class VocabularyTerms {
    * @return True if the terms were added
    */
   public static boolean addTerms(final ObjectNode resultNode, final Vocabulary vocabulary) {
-    final List<TermDocument> terms = displayTerms(vocabulary);
+    final List<TermUsage> terms = displayTerms(vocabulary);
     if (resultNode == null || terms.isEmpty()) {
       return false;
     }
@@ -57,13 +57,13 @@ public final class VocabularyTerms {
    * @param vocabulary Vocabulary, may be null
    * @return Capped list of terms
    */
-  public static List<TermDocument> displayTerms(final Vocabulary vocabulary) {
+  public static List<TermUsage> displayTerms(final Vocabulary vocabulary) {
     if (vocabulary == null || !vocabulary.isTrusted()) {
       return List.of();
     }
     final List<VocabularyTerm> terms = vocabulary.terms();
     return terms.subList(0, Math.min(DISPLAY_TERM_LIMIT, terms.size())).stream()
-        .map(TermDocument::new)
+        .map(TermUsage::new)
         .toList();
   }
 

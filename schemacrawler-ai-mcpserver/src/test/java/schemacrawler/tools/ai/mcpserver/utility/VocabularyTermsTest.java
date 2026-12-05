@@ -40,7 +40,7 @@ public class VocabularyTermsTest {
     final JsonNode terms = node.get("terms");
     assertThat(terms.size(), is(VocabularyTerms.DISPLAY_TERM_LIMIT));
     assertThat(terms.get(0).get("word").asString(), is(vocabulary.terms().get(0).word()));
-    assertThat(terms.get(0).get("objects").asInt(), is(vocabulary.terms().get(0).objectCount()));
+    assertThat(terms.get(0).get("count").asInt(), is(vocabulary.terms().get(0).objectCount()));
   }
 
   @Test
