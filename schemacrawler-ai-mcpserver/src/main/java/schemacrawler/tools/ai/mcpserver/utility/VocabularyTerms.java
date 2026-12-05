@@ -8,10 +8,12 @@
 
 package schemacrawler.tools.ai.mcpserver.utility;
 
+import static schemacrawler.tools.ai.utility.JsonUtility.mapper;
+
 import java.util.List;
+import schemacrawler.tools.ai.model.TermDocument;
 import schemacrawler.vocabulary.Vocabulary;
 import schemacrawler.vocabulary.VocabularyTerm;
-import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 import us.fatehi.utility.UtilityMarker;
 
@@ -40,14 +42,11 @@ public final class VocabularyTerms {
    * @return True if the terms were added
    */
   public static boolean addTerms(final ObjectNode resultNode, final Vocabulary vocabulary) {
-    final List<VocabularyTerm> terms = displayTerms(vocabulary);
+    final List<TermDocument> terms = displayTerms(vocabulary);
     if (resultNode == null || terms.isEmpty()) {
       return false;
     }
-    final ArrayNode termsNode = resultNode.putArray("terms");
-    for (final VocabularyTerm term : terms) {
-      termsNode.addObject().put("word", term.word()).put("objects", term.objectCount());
-    }
+    resultNode.set("terms", mapper.valueToTree(terms));
     resultNode.put("terms_usage", USAGE_SENTENCE);
     return true;
   }
@@ -58,12 +57,14 @@ public final class VocabularyTerms {
    * @param vocabulary Vocabulary, may be null
    * @return Capped list of terms
    */
-  public static List<VocabularyTerm> displayTerms(final Vocabulary vocabulary) {
+  public static List<TermDocument> displayTerms(final Vocabulary vocabulary) {
     if (vocabulary == null || !vocabulary.isTrusted()) {
       return List.of();
     }
     final List<VocabularyTerm> terms = vocabulary.terms();
-    return terms.subList(0, Math.min(DISPLAY_TERM_LIMIT, terms.size()));
+    return terms.subList(0, Math.min(DISPLAY_TERM_LIMIT, terms.size())).stream()
+        .map(TermDocument::new)
+        .toList();
   }
 
   private VocabularyTerms() {

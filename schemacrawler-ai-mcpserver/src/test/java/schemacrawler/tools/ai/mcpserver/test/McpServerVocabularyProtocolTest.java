@@ -35,9 +35,9 @@ import schemacrawler.tools.ai.mcpserver.McpServerInitializer;
 import schemacrawler.tools.ai.mcpserver.McpServerMain.McpServer;
 import schemacrawler.tools.ai.mcpserver.McpServerTransportType;
 import schemacrawler.tools.ai.mcpserver.utility.VocabularyTerms;
+import schemacrawler.tools.ai.model.TermDocument;
 import schemacrawler.tools.ai.utility.JsonUtility;
 import schemacrawler.vocabulary.Vocabulary;
-import schemacrawler.vocabulary.VocabularyTerm;
 import tools.jackson.databind.JsonNode;
 import us.fatehi.test.utility.TestObjectUtility;
 import us.fatehi.utility.datasource.DatabaseConnectionSources;
@@ -71,7 +71,7 @@ public class McpServerVocabularyProtocolTest {
   @Test
   public void trustedVocabularyIsShownInInstructionsAndAboutDatabase() throws Exception {
     final Vocabulary vocabulary = TestVocabularies.trusted(12);
-    final List<VocabularyTerm> terms = VocabularyTerms.displayTerms(vocabulary);
+    final List<TermDocument> terms = VocabularyTerms.displayTerms(vocabulary);
     final String[] seen = run(vocabulary);
     final String instructions = seen[0];
     final JsonNode aboutDatabase = JsonUtility.mapper.readTree(seen[1]);
@@ -82,7 +82,7 @@ public class McpServerVocabularyProtocolTest {
         instructions,
         containsString(
             terms.stream()
-                .map(term -> "%s (%d)".formatted(term.word(), term.objectCount()))
+                .map(term -> "%s (%d)".formatted(term.word(), term.objects()))
                 .collect(Collectors.joining(", "))));
     assertThat(aboutDatabase.get("terms").size(), is(terms.size()));
     assertThat(emptyList.get("list").size(), is(0));

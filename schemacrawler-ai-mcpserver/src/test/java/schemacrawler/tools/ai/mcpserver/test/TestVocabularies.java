@@ -97,9 +97,23 @@ public final class TestVocabularies {
    * @return Trusted vocabulary
    */
   public static Vocabulary trusted(final int wordCount) {
-    final Vocabulary vocabulary = CatalogVocabularyAnalyzer.analyze(catalog(wordCount));
+    final Vocabulary vocabulary = CatalogVocabularyAnalyzer.analyze(catalog(wordCount, null, null));
     assertThat("Vocabulary should be trusted", vocabulary.isTrusted(), is(true));
     assertThat(vocabulary.terms().size(), greaterThanOrEqualTo(wordCount));
+    return vocabulary;
+  }
+
+  /**
+   * Creates a trusted vocabulary, in which a table with the given key uses all the words, so that
+   * the vocabulary has terms for that table.
+   *
+   * @param schema Schema of the table
+   * @param tableName Name of the table
+   * @return Trusted vocabulary with terms for the table
+   */
+  public static Vocabulary trustedWithTable(final SchemaReference schema, final String tableName) {
+    final Vocabulary vocabulary = CatalogVocabularyAnalyzer.analyze(catalog(12, schema, tableName));
+    assertThat("Vocabulary should be trusted", vocabulary.isTrusted(), is(true));
     return vocabulary;
   }
 
@@ -109,9 +123,24 @@ public final class TestVocabularies {
    * @return Untrusted vocabulary with terms
    */
   public static Vocabulary untrusted() {
-    final Vocabulary vocabulary = CatalogVocabularyAnalyzer.analyze(catalog(4));
+    final Vocabulary vocabulary = CatalogVocabularyAnalyzer.analyze(catalog(4, null, null));
     assertThat("Vocabulary should not be trusted", vocabulary.isTrusted(), is(false));
     assertThat(vocabulary.terms().size(), greaterThanOrEqualTo(4));
+    return vocabulary;
+  }
+
+  /**
+   * Creates a vocabulary that is not trusted because it has too few terms, in which a table with
+   * the given key uses all the words, so that the vocabulary still has terms for that table.
+   *
+   * @param schema Schema of the table
+   * @param tableName Name of the table
+   * @return Untrusted vocabulary with terms for the table
+   */
+  public static Vocabulary untrustedWithTable(
+      final SchemaReference schema, final String tableName) {
+    final Vocabulary vocabulary = CatalogVocabularyAnalyzer.analyze(catalog(4, schema, tableName));
+    assertThat("Vocabulary should not be trusted", vocabulary.isTrusted(), is(false));
     return vocabulary;
   }
 
@@ -119,7 +148,8 @@ public final class TestVocabularies {
    * Each table is named for one word and has columns for that word and the next two words, so every
    * word is used by three tables.
    */
-  private static Catalog catalog(final int wordCount) {
+  private static Catalog catalog(
+      final int wordCount, final SchemaReference tableSchema, final String tableName) {
     final SchemaReference schema = new SchemaReference();
     final List<Table> tables = new ArrayList<>();
     for (int i = 0; i < wordCount; i++) {
@@ -127,6 +157,13 @@ public final class TestVocabularies {
       table.addColumn(WORDS[i] + "_id");
       table.addColumn(WORDS[(i + 1) % wordCount] + "_id");
       table.addColumn(WORDS[(i + 2) % wordCount] + "_id");
+      tables.add(table);
+    }
+    if (tableName != null) {
+      final LightTable table = new LightTable(tableSchema, tableName);
+      for (int i = 0; i < wordCount; i++) {
+        table.addColumn(WORDS[i] + "_id");
+      }
       tables.add(table);
     }
     return lightCatalog(tables, List.of(), List.of(), List.of());
