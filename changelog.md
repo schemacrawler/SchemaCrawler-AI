@@ -2,6 +2,13 @@
 
 SchemaCrawler AI release notes.
 
+<a name="v18.0.5-1"></a>
+## v18.0.5-1
+
+- Add the terms used by each table to the `table_importance` tool result when the schema vocabulary is trusted
+- Build the importance model and the schema vocabulary once at startup, instead of building the vocabulary separately
+
+
 <a name="v18.0.4-1"></a>
 ## v18.0.4-1
 

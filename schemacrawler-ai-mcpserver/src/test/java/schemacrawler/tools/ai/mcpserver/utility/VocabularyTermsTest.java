@@ -9,29 +9,19 @@
 package schemacrawler.tools.ai.mcpserver.utility;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
 import static schemacrawler.tools.ai.utility.JsonUtility.mapper;
 
-import java.util.ArrayList;
-import java.util.List;
 import org.junit.jupiter.api.Test;
+import schemacrawler.tools.ai.mcpserver.test.TestVocabularies;
 import schemacrawler.vocabulary.Vocabulary;
-import schemacrawler.vocabulary.VocabularyTerm;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
 public class VocabularyTermsTest {
-
-  public static Vocabulary vocabulary(final int termCount, final boolean trusted) {
-    final List<VocabularyTerm> terms = new ArrayList<>();
-    for (int i = 0; i < termCount; i++) {
-      final String word = "word%02d".formatted(i);
-      terms.add(new VocabularyTerm(word, word, 100 - i));
-    }
-    return new Vocabulary(terms, trusted);
-  }
 
   @Test
   public void absentVocabulary() {
@@ -43,26 +33,33 @@ public class VocabularyTermsTest {
 
   @Test
   public void cappedTerms() {
+    final Vocabulary vocabulary = TestVocabularies.trusted(50);
+    assertThat(vocabulary.terms().size(), greaterThan(VocabularyTerms.DISPLAY_TERM_LIMIT));
     final ObjectNode node = mapper.createObjectNode();
-    assertThat(VocabularyTerms.addTerms(node, vocabulary(60, true)), is(true));
+    assertThat(VocabularyTerms.addTerms(node, vocabulary), is(true));
     final JsonNode terms = node.get("terms");
     assertThat(terms.size(), is(VocabularyTerms.DISPLAY_TERM_LIMIT));
-    assertThat(terms.get(0).get("word").asString(), is("word00"));
-    assertThat(terms.get(0).get("objects").asInt(), is(100));
+    assertThat(terms.get(0).get("word").asString(), is(vocabulary.terms().get(0).word()));
+    assertThat(terms.get(0).get("objects").asInt(), is(vocabulary.terms().get(0).objectCount()));
   }
 
   @Test
   public void trustedTerms() {
+    final Vocabulary vocabulary = TestVocabularies.trusted(12);
     final ObjectNode node = mapper.createObjectNode();
-    assertThat(VocabularyTerms.addTerms(node, vocabulary(12, true)), is(true));
-    assertThat(node.get("terms").size(), is(12));
+    assertThat(VocabularyTerms.addTerms(node, vocabulary), is(true));
+    assertThat(node.get("terms").size(), is(vocabulary.terms().size()));
     assertThat(node.get("terms_usage").asString(), is(VocabularyTerms.USAGE_SENTENCE));
   }
 
   @Test
   public void untrustedVocabulary() {
+    final Vocabulary vocabulary = TestVocabularies.untrusted();
+    // The vocabulary has terms, but they are not shown because it is not trusted
+    assertThat(vocabulary.terms().isEmpty(), is(false));
     final ObjectNode node = mapper.createObjectNode();
-    assertThat(VocabularyTerms.addTerms(node, vocabulary(12, false)), is(false));
+    assertThat(VocabularyTerms.addTerms(node, vocabulary), is(false));
+    assertThat(VocabularyTerms.displayTerms(vocabulary), hasSize(0));
     assertThat(node.size(), is(0));
     assertThat(node.get("terms"), is(nullValue()));
   }

@@ -62,7 +62,8 @@ public final class VocabularyTerms {
     if (vocabulary == null || !vocabulary.isTrusted()) {
       return List.of();
     }
-    return vocabulary.topTerms(DISPLAY_TERM_LIMIT);
+    final List<VocabularyTerm> terms = vocabulary.terms();
+    return terms.subList(0, Math.min(DISPLAY_TERM_LIMIT, terms.size()));
   }
 
   private VocabularyTerms() {
