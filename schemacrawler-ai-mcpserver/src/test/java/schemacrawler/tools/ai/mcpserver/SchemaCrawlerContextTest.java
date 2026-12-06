@@ -34,6 +34,10 @@ import us.fatehi.utility.datasource.DatabaseConnectionSource;
 @DisplayName("SchemaCrawler configuration tests")
 public class SchemaCrawlerContextTest {
 
+  private Config envAccessor;
+
+  private SchemaCrawlerContext context;
+
   @Test
   @WithSystemProperty(key = "SCHCRWLR_INFO_LEVEL", value = "minimum")
   void defaultAccessorDoesNotReadSystemProperties() {
@@ -41,24 +45,23 @@ public class SchemaCrawlerContextTest {
     assertThat(new SchemaCrawlerContext().readInfoLevel(), is(InfoLevel.standard));
   }
 
-  private Config envAccessor;
-  private SchemaCrawlerContext context;
-
   @BeforeEach
   void setUp() {
     envAccessor = ConfigUtility.newConfig();
   }
 
   @Test
-  @DisplayName("Should build an operations database connection source")
-  void shouldBuildOperationsDatabaseConnectionSource() throws Exception {
-    envAccessor.put("SCHCRWLR_JDBC_URL", "jdbc:hsqldb:mem:operations_source");
+  @DisplayName("Should build an offline catalog connection source when a snapshot is configured")
+  void shouldBuildOfflineCatalogDatabaseConnectionSource(@TempDir final Path tempDirectory)
+      throws Exception {
+    final Path snapshot = tempDirectory.resolve("catalog.ser");
+    Files.writeString(snapshot, "offline catalog snapshot");
+    envAccessor.put("SCHCRWLR_OFFLINE_DATABASE", snapshot.toString());
     context = new SchemaCrawlerContext(envAccessor);
 
     try (DatabaseConnectionSource connectionSource =
-            context.buildOperationsDatabaseConnectionSource();
-        Connection connection = connectionSource.get()) {
-      assertThat(connection.isValid(1), is(true));
+        context.buildCatalogDatabaseConnectionSource()) {
+      assertTrue(DatabaseConnectionSourceUtility.isOffline(connectionSource));
     }
   }
 
@@ -76,18 +79,44 @@ public class SchemaCrawlerContextTest {
   }
 
   @Test
-  @DisplayName("Should build an offline catalog connection source when a snapshot is configured")
-  void shouldBuildOfflineCatalogDatabaseConnectionSource(@TempDir final Path tempDirectory)
-      throws Exception {
-    final Path snapshot = tempDirectory.resolve("catalog.ser");
-    Files.writeString(snapshot, "offline catalog snapshot");
-    envAccessor.put("SCHCRWLR_OFFLINE_DATABASE", snapshot.toString());
+  @DisplayName("Should build an operations database connection source")
+  void shouldBuildOperationsDatabaseConnectionSource() throws Exception {
+    envAccessor.put("SCHCRWLR_JDBC_URL", "jdbc:hsqldb:mem:operations_source");
     context = new SchemaCrawlerContext(envAccessor);
 
     try (DatabaseConnectionSource connectionSource =
-        context.buildCatalogDatabaseConnectionSource()) {
-      assertTrue(DatabaseConnectionSourceUtility.isOffline(connectionSource));
+            context.buildOperationsDatabaseConnectionSource();
+        Connection connection = connectionSource.get()) {
+      assertThat(connection.isValid(1), is(true));
     }
+  }
+
+  @Test
+  @DisplayName("Should build SchemaCrawler options when context is created")
+  void shouldBuildSchemaCrawlerOptions() {
+    // Arrange
+    envAccessor.put("SCHCRWLR_INFO_LEVEL", "detailed");
+    context = new SchemaCrawlerContext(envAccessor);
+
+    // Act
+    final SchemaCrawlerOptions options = context.schemaCrawlerOptions();
+
+    // Assert
+    assertThat(options, notNullValue());
+    assertThat(options.loadOptions(), notNullValue());
+    assertThat(options.limitOptions(), notNullValue());
+    assertThat(options.loadOptions().schemaInfoLevel().getTag(), is("detailed"));
+  }
+
+  @Test
+  @DisplayName("Should handle invalid JSON in SCHCRWLR_ADDITIONAL_CONFIG gracefully")
+  void shouldHandleInvalidAdditionalConfigJson() {
+    envAccessor.put("SCHCRWLR_ADDITIONAL_CONFIG", "this-is-not-json");
+    context = new SchemaCrawlerContext(envAccessor);
+
+    final schemacrawler.tools.options.Config config = context.readAdditionalConfig();
+    // Should fall back to empty config
+    assertThat(config.getStringValue("any", "default"), is("default"));
   }
 
   @Test
@@ -112,61 +141,6 @@ public class SchemaCrawlerContextTest {
   }
 
   @Test
-  @DisplayName("Should build SchemaCrawler options when context is created")
-  void shouldBuildSchemaCrawlerOptions() {
-    // Arrange
-    envAccessor.put("SCHCRWLR_INFO_LEVEL", "detailed");
-    context = new SchemaCrawlerContext(envAccessor);
-
-    // Act
-    final SchemaCrawlerOptions options = context.schemaCrawlerOptions();
-
-    // Assert
-    assertThat(options, notNullValue());
-    assertThat(options.loadOptions(), notNullValue());
-    assertThat(options.limitOptions(), notNullValue());
-    assertThat(options.loadOptions().schemaInfoLevel().getTag(), is("detailed"));
-  }
-
-  @Test
-  @DisplayName("Should read trimmed database alias and description when set")
-  void shouldReadDatabaseAliasAndDescription() {
-    envAccessor.put("SCHCRWLR_DATABASE_ALIAS", "  crm-prod ");
-    envAccessor.put("SCHCRWLR_DATABASE_DESCRIPTION", " CRM system of record ");
-    context = new SchemaCrawlerContext(envAccessor);
-
-    assertThat(context.databaseAlias(), is("crm-prod"));
-    assertThat(context.databaseDescription(), is("CRM system of record"));
-  }
-
-  @Test
-  @DisplayName("Should return empty database alias and description when unset or blank")
-  void shouldReturnEmptyDatabaseAliasAndDescriptionWhenUnsetOrBlank() {
-    // Unset
-    context = new SchemaCrawlerContext(envAccessor);
-    assertThat(context.databaseAlias(), is(""));
-    assertThat(context.databaseDescription(), is(""));
-
-    // Whitespace
-    envAccessor.put("SCHCRWLR_DATABASE_ALIAS", "   \t ");
-    envAccessor.put("SCHCRWLR_DATABASE_DESCRIPTION", " \n ");
-    context = new SchemaCrawlerContext(envAccessor);
-    assertThat(context.databaseAlias(), is(""));
-    assertThat(context.databaseDescription(), is(""));
-  }
-
-  @Test
-  @DisplayName("Should handle invalid JSON in SCHCRWLR_ADDITIONAL_CONFIG gracefully")
-  void shouldHandleInvalidAdditionalConfigJson() {
-    envAccessor.put("SCHCRWLR_ADDITIONAL_CONFIG", "this-is-not-json");
-    context = new SchemaCrawlerContext(envAccessor);
-
-    final schemacrawler.tools.options.Config config = context.readAdditionalConfig();
-    // Should fall back to empty config
-    assertThat(config.getStringValue("any", "default"), is("default"));
-  }
-
-  @Test
   @DisplayName("Should parse valid JSON from SCHCRWLR_ADDITIONAL_CONFIG into Config")
   void shouldParseValidAdditionalConfigJson() {
     final String json =
@@ -184,6 +158,17 @@ public class SchemaCrawlerContextTest {
     assertThat(config.getStringValue("transport", ""), is("http"));
     assertThat(config.getStringValue("exclude-tools", ""), is("tool1,tool2"));
     assertThat(config.getStringValue("custom-key", ""), is("custom-value"));
+  }
+
+  @Test
+  @DisplayName("Should read trimmed database alias and description when set")
+  void shouldReadDatabaseAliasAndDescription() {
+    envAccessor.put("SCHCRWLR_DATABASE_ALIAS", "  crm-prod ");
+    envAccessor.put("SCHCRWLR_DATABASE_DESCRIPTION", " CRM system of record ");
+    context = new SchemaCrawlerContext(envAccessor);
+
+    assertThat(context.databaseAlias(), is("crm-prod"));
+    assertThat(context.databaseDescription(), is("CRM system of record"));
   }
 
   @Test
@@ -231,6 +216,22 @@ public class SchemaCrawlerContextTest {
     envAccessor.put("SCHCRWLR_ADDITIONAL_CONFIG", "   \t  \n  ");
     context = new SchemaCrawlerContext(envAccessor);
     assertThat(context.readAdditionalConfig().getStringValue("some-key", "default"), is("default"));
+  }
+
+  @Test
+  @DisplayName("Should return empty database alias and description when unset or blank")
+  void shouldReturnEmptyDatabaseAliasAndDescriptionWhenUnsetOrBlank() {
+    // Unset
+    context = new SchemaCrawlerContext(envAccessor);
+    assertThat(context.databaseAlias(), is(""));
+    assertThat(context.databaseDescription(), is(""));
+
+    // Whitespace
+    envAccessor.put("SCHCRWLR_DATABASE_ALIAS", "   \t ");
+    envAccessor.put("SCHCRWLR_DATABASE_DESCRIPTION", " \n ");
+    context = new SchemaCrawlerContext(envAccessor);
+    assertThat(context.databaseAlias(), is(""));
+    assertThat(context.databaseDescription(), is(""));
   }
 
   @Test

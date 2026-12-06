@@ -73,24 +73,14 @@ public class LoggingInitializer extends AbstractExecutionState
       return LogLevel.INFO;
     }
 
-    switch (julLevel.getName()) {
-      case "OFF":
-        return LogLevel.OFF;
-      case "SEVERE":
-        return LogLevel.ERROR;
-      case "WARNING":
-        return LogLevel.WARN;
-      case "INFO":
-      case "CONFIG":
-        return LogLevel.INFO;
-      case "ALL":
-      case "FINE":
-      case "FINER":
-      case "FINEST":
-        return LogLevel.DEBUG;
-      default:
-        return LogLevel.INFO;
-    }
+    return switch (julLevel.getName()) {
+      case "OFF" -> LogLevel.OFF;
+      case "SEVERE" -> LogLevel.ERROR;
+      case "WARNING" -> LogLevel.WARN;
+      case "INFO", "CONFIG" -> LogLevel.INFO;
+      case "ALL", "FINE", "FINER", "FINEST" -> LogLevel.DEBUG;
+      default -> LogLevel.INFO;
+    };
   }
 
   /**

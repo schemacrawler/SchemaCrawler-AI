@@ -23,15 +23,16 @@ import us.fatehi.test.utility.extensions.WithSystemProperty;
 @DisplayName("MCP Server configuration tests")
 public class McpServerContextTest {
 
+  private Config envAccessor;
+
+  private McpServerContext context;
+
   @Test
   @WithSystemProperty(key = "SCHCRWLR_MCP_SERVER_TRANSPORT", value = "http")
   void defaultAccessorDoesNotReadSystemProperties() {
     assumeTrue(System.getenv("SCHCRWLR_MCP_SERVER_TRANSPORT") == null);
     assertThat(new McpServerContext().mcpTransport(), is(McpServerTransportType.stdio));
   }
-
-  private Config envAccessor;
-  private McpServerContext context;
 
   @BeforeEach
   void setUp() {
@@ -52,7 +53,8 @@ public class McpServerContextTest {
     // "toolA" appears twice but should be included once due to Set semantics
     assertThat(excluded.contains("toolA"), is(true));
     assertThat(excluded.contains("toolB"), is(true));
-    // "ToolA" (different case) is a different entry because matching is case-sensitive
+    // "ToolA" (different case) is a different entry because matching is
+    // case-sensitive
     assertThat(excluded.contains("ToolA"), is(true));
     assertThat(excluded.size(), is(3));
   }

@@ -11,9 +11,11 @@ package schemacrawler.tools.ai.mcpserver;
 import static java.util.Objects.requireNonNull;
 
 import java.util.Collection;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationContextInitializer;
 import org.springframework.context.support.GenericApplicationContext;
 import schemacrawler.ermodel.model.ERModel;
@@ -160,7 +162,8 @@ public class McpServerInitializer extends AbstractExecutionState
     context.registerBean(
         "functionDefinitionRegistry",
         FunctionDefinitionRegistry.class,
-        () -> FunctionDefinitionRegistry.getFunctionDefinitionRegistry());
+        (@Nullable Supplier<FunctionDefinitionRegistry>)
+            FunctionDefinitionRegistry::getFunctionDefinitionRegistry);
     context.registerBean("excludeTools", ExcludeTools.class, () -> excludeTools);
 
     // Highest precedence, so that the generated MCP server instructions cannot be overridden

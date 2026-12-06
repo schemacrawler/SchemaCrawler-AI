@@ -60,39 +60,17 @@ public class ToolProvider {
   private ImportanceModel importanceModel;
 
   @McpTool(
-      name = "mcp-server-health",
-      title = "Show SchemaCrawler AI MCP Server health",
-      description = "Gets the SchemaCrawler AI MCP Server version and uptime status.",
-      annotations =
-          @McpTool.McpAnnotations(
-              title = "SchemaCrawler AI MCP Server Health",
-              readOnlyHint = true,
-              destructiveHint = false,
-              idempotentHint = false, // Health can change based on server uptime
-              openWorldHint = false))
-  public JsonNode getSchemaCrawlerVersion(final McpSyncServerExchange exchange) {
-    final ObjectNode objectNode = mapper.createObjectNode();
-    objectNode.put("schemacrawler-version", Version.version().toString());
-    objectNode.putPOJO("mcp-server-health", serverHealth.currentState());
-
-    // Log execution
-    final CallToolLogger logger = new CallToolLogger(LOGGER, exchange);
-    logger.setFunctionCallbackNode(mapper.createObjectNode().put("name", "mcp-server-health"));
-    logger.log(RESPONSE, "Returned SchemaCrawler AI MCP Server health");
-
-    return objectNode;
-  }
-
-  @McpTool(
       name = "about_database",
       title = "Show database server information",
       description =
-          "Start here. Provides database environment and server configuration metadata, "
-              + "including engine type and version, collation, encoding, parameters, "
-              + "capabilities, and platform details. Also reports database identity, including "
-              + "alias, product, and server fingerprint. May also list the most used terms in "
-              + "object names, to help build name patterns for `list` and "
-              + "`list_members_of_tables`.",
+          """
+          Start here. Provides database environment and server configuration metadata, \
+          including engine type and version, collation, encoding, parameters, \
+          capabilities, and platform details. Also reports database identity, including \
+          alias, product, and server fingerprint. May also list the most used terms in \
+          object names, to help build name patterns for `list` and \
+          `list_members_of_tables`.\
+          """,
       annotations =
           @McpTool.McpAnnotations(
               title = "Show database server information",
@@ -135,6 +113,30 @@ public class ToolProvider {
     logger.log(RESPONSE, "Returned %s".formatted(databaseInfo.getDatabaseProductName()));
 
     return aboutDatabase;
+  }
+
+  @McpTool(
+      name = "mcp-server-health",
+      title = "Show SchemaCrawler AI MCP Server health",
+      description = "Gets the SchemaCrawler AI MCP Server version and uptime status.",
+      annotations =
+          @McpTool.McpAnnotations(
+              title = "SchemaCrawler AI MCP Server Health",
+              readOnlyHint = true,
+              destructiveHint = false,
+              idempotentHint = false, // Health can change based on server uptime
+              openWorldHint = false))
+  public JsonNode getSchemaCrawlerVersion(final McpSyncServerExchange exchange) {
+    final ObjectNode objectNode = mapper.createObjectNode();
+    objectNode.put("schemacrawler-version", Version.version().toString());
+    objectNode.putPOJO("mcp-server-health", serverHealth.currentState());
+
+    // Log execution
+    final CallToolLogger logger = new CallToolLogger(LOGGER, exchange);
+    logger.setFunctionCallbackNode(mapper.createObjectNode().put("name", "mcp-server-health"));
+    logger.log(RESPONSE, "Returned SchemaCrawler AI MCP Server health");
+
+    return objectNode;
   }
 
   /**

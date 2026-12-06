@@ -32,6 +32,10 @@ public class InstructionsPropertySourceTest {
             .getProperty(INSTRUCTIONS_PROPERTY);
   }
 
+  private static String termText(final VocabularyTerm term) {
+    return "%s (%d)".formatted(term.word(), term.objectCount());
+  }
+
   @Test
   public void errorState() {
     assertThat(instructions(true, TestVocabularies.trusted(12)), not(containsString(TERMS_HEADER)));
@@ -59,9 +63,5 @@ public class InstructionsPropertySourceTest {
   @Test
   public void untrustedVocabulary() {
     assertThat(instructions(false, TestVocabularies.untrusted()), is(instructions(false, null)));
-  }
-
-  private static String termText(final VocabularyTerm term) {
-    return "%s (%d)".formatted(term.word(), term.objectCount());
   }
 }

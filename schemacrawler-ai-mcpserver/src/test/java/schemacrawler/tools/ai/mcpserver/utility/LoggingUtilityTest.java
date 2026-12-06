@@ -21,17 +21,46 @@ import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
-
 import schemacrawler.tools.ai.mcpserver.McpServerTransportType;
 import us.fatehi.utility.property.JvmSystemInfo;
 import us.fatehi.utility.property.OperatingSystemInfo;
 
 @ResourceLock("startup-logger")
 class LoggingUtilityTest {
+
+  private static List<String> capture(final Level level, final Runnable action) {
+    final Logger logger = Logger.getLogger(LoggingUtility.class.getCanonicalName());
+    final Level previousLevel = logger.getLevel();
+    final boolean previousUseParentHandlers = logger.getUseParentHandlers();
+    final List<String> messages = new ArrayList<>();
+    final Handler handler =
+        new Handler() {
+          @Override
+          public void close() {}
+
+          @Override
+          public void flush() {}
+
+          @Override
+          public void publish(final LogRecord record) {
+            messages.add(record.getMessage());
+          }
+        };
+    try {
+      logger.setLevel(level);
+      logger.setUseParentHandlers(false);
+      logger.addHandler(handler);
+      action.run();
+      return messages;
+    } finally {
+      logger.removeHandler(handler);
+      logger.setLevel(previousLevel);
+      logger.setUseParentHandlers(previousUseParentHandlers);
+    }
+  }
 
   @Test
   void logsRevisionAlongsidePlatformInformation() {
@@ -55,6 +84,14 @@ class LoggingUtilityTest {
   }
 
   @Test
+  void respectsInfoLoggingGate() {
+    assertThat(
+        capture(Level.WARNING, () -> LoggingUtility.logStartup(McpServerTransportType.stdio))
+            .isEmpty(),
+        is(true));
+  }
+
+  @Test
   void unavailableMetadataDoesNotSuppressPlatformDiagnostics() {
     final List<String> messages;
     try (final MockedStatic<LoggingUtility> logging =
@@ -67,44 +104,5 @@ class LoggingUtilityTest {
     assertThat(messages.getFirst(), not(containsString("Git information:")));
     assertThat(messages.getFirst(), containsString("Spring Boot"));
     assertThat(messages.getFirst(), containsString(JvmSystemInfo.jvmSystemInfo().toString()));
-  }
-
-  @Test
-  void respectsInfoLoggingGate() {
-    assertThat(
-        capture(Level.WARNING, () -> LoggingUtility.logStartup(McpServerTransportType.stdio))
-            .isEmpty(),
-        is(true));
-  }
-
-  private static List<String> capture(final Level level, final Runnable action) {
-    final Logger logger = Logger.getLogger(LoggingUtility.class.getCanonicalName());
-    final Level previousLevel = logger.getLevel();
-    final boolean previousUseParentHandlers = logger.getUseParentHandlers();
-    final List<String> messages = new ArrayList<>();
-    final Handler handler =
-        new Handler() {
-          @Override
-          public void publish(final LogRecord record) {
-            messages.add(record.getMessage());
-          }
-
-          @Override
-          public void flush() {}
-
-          @Override
-          public void close() {}
-        };
-    try {
-      logger.setLevel(level);
-      logger.setUseParentHandlers(false);
-      logger.addHandler(handler);
-      action.run();
-      return messages;
-    } finally {
-      logger.removeHandler(handler);
-      logger.setLevel(previousLevel);
-      logger.setUseParentHandlers(previousUseParentHandlers);
-    }
   }
 }

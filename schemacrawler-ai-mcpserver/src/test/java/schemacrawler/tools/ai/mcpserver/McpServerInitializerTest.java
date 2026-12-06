@@ -122,48 +122,6 @@ public class McpServerInitializerTest {
   }
 
   @Test
-  public void testMcpServerInitializerConstructor1() {
-    final DatabaseConnectionSource connectionSource = mock(DatabaseConnectionSource.class);
-    final McpServerInitializer initializer =
-        new McpServerInitializer(
-            catalog, connectionSource, McpServerTransportType.stdio, Collections.emptyList());
-
-    final ApplicationContext context = getContext(initializer);
-
-    assertThat(context.getBean("catalog"), instanceOf(Catalog.class));
-    assertThat(context.getBean("mcpTransport"), is(McpServerTransportType.stdio));
-    assertThat(
-        context.getBean("databaseConnectionSource"), instanceOf(DatabaseConnectionSource.class));
-    assertThat(context.getBean("isInErrorState", Boolean.class), is(true));
-    assertThat(context.containsBean("importanceModel"), is(false));
-    assertThat(context.containsBean("vocabulary"), is(false));
-  }
-
-  @Test
-  public void testMcpServerInitializerConstructor2() {
-    final SchemaCrawlerContext scContext = mock(SchemaCrawlerContext.class);
-    final McpServerContext serverContext = mock(McpServerContext.class);
-
-    when(scContext.loadCatalog()).thenReturn(catalog);
-    when(serverContext.mcpTransport()).thenReturn(McpServerTransportType.stdio);
-    when(serverContext.excludeTools()).thenReturn(Collections.emptyList());
-
-    final McpServerInitializer initializer = new McpServerInitializer(scContext, serverContext);
-
-    final ApplicationContext context = getContext(initializer);
-
-    assertThat(context.getBean("catalog"), is(catalog));
-    assertThat(context.getBean("importanceModel"), instanceOf(ImportanceModel.class));
-    // The vocabulary is part of the importance model, and is not a separate bean
-    assertThat(context.containsBean("vocabulary"), is(false));
-    assertThat(
-        context.getBean("importanceModel", ImportanceModel.class).getVocabulary(),
-        instanceOf(Vocabulary.class));
-    assertThat(context.getBean("mcpTransport"), is(McpServerTransportType.stdio));
-    assertThat(context.getBean("isInErrorState", Boolean.class), is(false));
-  }
-
-  @Test
   public void testInstructionsCannotBeOverridden() {
     final DatabaseConnectionSource connectionSource = mock(DatabaseConnectionSource.class);
     final McpServerInitializer initializer =
@@ -232,6 +190,48 @@ public class McpServerInitializerTest {
     @Nullable
     final String instructions = context.getEnvironment().getProperty(INSTRUCTIONS_PROPERTY);
     assertThat(instructions, containsString(STARTUP_ERROR_MESSAGE));
+  }
+
+  @Test
+  public void testMcpServerInitializerConstructor1() {
+    final DatabaseConnectionSource connectionSource = mock(DatabaseConnectionSource.class);
+    final McpServerInitializer initializer =
+        new McpServerInitializer(
+            catalog, connectionSource, McpServerTransportType.stdio, Collections.emptyList());
+
+    final ApplicationContext context = getContext(initializer);
+
+    assertThat(context.getBean("catalog"), instanceOf(Catalog.class));
+    assertThat(context.getBean("mcpTransport"), is(McpServerTransportType.stdio));
+    assertThat(
+        context.getBean("databaseConnectionSource"), instanceOf(DatabaseConnectionSource.class));
+    assertThat(context.getBean("isInErrorState", Boolean.class), is(true));
+    assertThat(context.containsBean("importanceModel"), is(false));
+    assertThat(context.containsBean("vocabulary"), is(false));
+  }
+
+  @Test
+  public void testMcpServerInitializerConstructor2() {
+    final SchemaCrawlerContext scContext = mock(SchemaCrawlerContext.class);
+    final McpServerContext serverContext = mock(McpServerContext.class);
+
+    when(scContext.loadCatalog()).thenReturn(catalog);
+    when(serverContext.mcpTransport()).thenReturn(McpServerTransportType.stdio);
+    when(serverContext.excludeTools()).thenReturn(Collections.emptyList());
+
+    final McpServerInitializer initializer = new McpServerInitializer(scContext, serverContext);
+
+    final ApplicationContext context = getContext(initializer);
+
+    assertThat(context.getBean("catalog"), is(catalog));
+    assertThat(context.getBean("importanceModel"), instanceOf(ImportanceModel.class));
+    // The vocabulary is part of the importance model, and is not a separate bean
+    assertThat(context.containsBean("vocabulary"), is(false));
+    assertThat(
+        context.getBean("importanceModel", ImportanceModel.class).getVocabulary(),
+        instanceOf(Vocabulary.class));
+    assertThat(context.getBean("mcpTransport"), is(McpServerTransportType.stdio));
+    assertThat(context.getBean("isInErrorState", Boolean.class), is(false));
   }
 
   @Test

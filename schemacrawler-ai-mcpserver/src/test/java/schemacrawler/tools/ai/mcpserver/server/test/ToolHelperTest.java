@@ -79,13 +79,13 @@ public class ToolHelperTest {
       public void initialize() {}
 
       @Override
-      public boolean usesConnection() {
-        return false;
+      public void setImportanceModel(final ImportanceModel importanceModel) {
+        // No-op
       }
 
       @Override
-      public void setImportanceModel(ImportanceModel importanceModel) {
-        // No-op
+      public boolean usesConnection() {
+        return false;
       }
     }
 
@@ -110,6 +110,11 @@ public class ToolHelperTest {
     }
 
     @Override
+    public boolean isIdempotent() {
+      return true;
+    }
+
+    @Override
     public FunctionExecutor<NoParameters> newExecutor() {
       return new TrivialFunctionExecutor();
     }
@@ -124,11 +129,6 @@ public class ToolHelperTest {
       final ObjectNode definitionNode = JsonUtility.mapper.createObjectNode();
       definitionNode.set("inputSchema", JsonUtility.mapper.createObjectNode());
       return definitionNode;
-    }
-
-    @Override
-    public boolean isIdempotent() {
-      return true;
     }
 
     @Override

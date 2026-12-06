@@ -21,16 +21,16 @@ import us.fatehi.utility.readconfig.EnvironmentVariableConfig;
 public class LoggingContextTest {
 
   @Test
-  @WithSystemProperty(key = "SCHCRWLR_LOG_LEVEL", value = "OFF")
-  void systemPropertyDoesNotOverrideEnvironmentDefaults() {
-    assumeTrue(System.getenv("SCHCRWLR_LOG_LEVEL") == null);
-    assertThat(new LoggingContext().getLogLevel(), is(Level.INFO));
-  }
-
-  @Test
   void injectedEnvironmentAccessorRemainsSupported() {
     final LoggingContext context =
         new LoggingContext((EnvironmentVariableConfig) () -> Map.of("SCHCRWLR_LOG_LEVEL", "fine"));
     assertThat(context.getLogLevel(), is(Level.FINE));
+  }
+
+  @Test
+  @WithSystemProperty(key = "SCHCRWLR_LOG_LEVEL", value = "OFF")
+  void systemPropertyDoesNotOverrideEnvironmentDefaults() {
+    assumeTrue(System.getenv("SCHCRWLR_LOG_LEVEL") == null);
+    assertThat(new LoggingContext().getLogLevel(), is(Level.INFO));
   }
 }

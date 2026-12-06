@@ -98,19 +98,6 @@ public class ResourceProviderTest {
   private final Table table1 = new LightTable(schema, "BOOKS");
   private final Table table2 = new LightTable(new SchemaReference("PUBLIC", "OTHER"), "BOOKS");
 
-  private String getTableDetailsWithVocabulary(final Vocabulary vocabulary) {
-    final ImportanceModel importanceModel =
-        ImportanceModelBuilder.builder(LightCatalogUtility.lightCatalog())
-            .withVocabulary(vocabulary)
-            .build();
-    ReflectionTestUtils.setField(resourceProvider, "importanceModel", importanceModel);
-    try {
-      return resourceProvider.getTableDetails("PUBLIC.BOOKS.BOOKS");
-    } finally {
-      ReflectionTestUtils.setField(resourceProvider, "importanceModel", null);
-    }
-  }
-
   @Test
   public void testAmbiguousMatch() {
     when(catalog.getTables()).thenReturn(List.of(table1, table2));
@@ -149,6 +136,49 @@ public class ResourceProviderTest {
   }
 
   @Test
+  public void testGetTableDetailsNotFound() {
+    when(catalog.getTables()).thenReturn(Collections.emptyList());
+    final ExecutionRuntimeException e =
+        assertThrows(
+            ExecutionRuntimeException.class,
+            () -> resourceProvider.getTableDetails("NON_EXISTENT"));
+    assertThat(e.getMessage(), is("<NON_EXISTENT> not found"));
+  }
+
+  @Test
+  public void testGetTableDetailsWithoutTermsWhenThereIsNoImportanceModel() {
+    // As in the error state, where no importance model exists
+    when(catalog.getTables()).thenReturn(List.of(table1));
+
+    final String details = resourceProvider.getTableDetails("PUBLIC.BOOKS.BOOKS");
+
+    assertThat(details, not(containsString("\"terms\"")));
+  }
+
+  @Test
+  public void testGetTableDetailsWithoutTermsWhenVocabularyIsNotTrusted() {
+    when(catalog.getTables()).thenReturn(List.of(table1));
+    final Vocabulary vocabulary = TestVocabularies.untrustedWithTable(schema, "BOOKS");
+    // The vocabulary has terms for the table, but they are not shown
+    assertThat(vocabulary.termsOf(table1.key()).size() > 0, is(true));
+
+    final String details = getTableDetailsWithVocabulary(vocabulary);
+
+    assertThat(details, is(containsString("BOOKS")));
+    assertThat(details, not(containsString("\"terms\"")));
+  }
+
+  @Test
+  public void testGetTableDetailsWithRegexMetacharacterName() {
+    final Table matchingTable = new LightTable(schema, "BOOKS.2026");
+    final Table wildcardTable = new LightTable(schema, "BOOKSx2026");
+    when(catalog.getTables()).thenReturn(List.of(matchingTable, wildcardTable));
+
+    final String details = resourceProvider.getTableDetails("BOOKS.2026");
+    assertThat(details, is(containsString("BOOKS.2026")));
+  }
+
+  @Test
   public void testGetTableDetailsWithTermsWhenVocabularyIsTrusted() {
     when(catalog.getTables()).thenReturn(List.of(table1));
     final Vocabulary vocabulary = TestVocabularies.trustedWithTable(schema, "BOOKS");
@@ -167,46 +197,16 @@ public class ResourceProviderTest {
     assertThat(matcher.find(), is(false));
   }
 
-  @Test
-  public void testGetTableDetailsWithoutTermsWhenVocabularyIsNotTrusted() {
-    when(catalog.getTables()).thenReturn(List.of(table1));
-    final Vocabulary vocabulary = TestVocabularies.untrustedWithTable(schema, "BOOKS");
-    // The vocabulary has terms for the table, but they are not shown
-    assertThat(vocabulary.termsOf(table1.key()).size() > 0, is(true));
-
-    final String details = getTableDetailsWithVocabulary(vocabulary);
-
-    assertThat(details, is(containsString("BOOKS")));
-    assertThat(details, not(containsString("\"terms\"")));
-  }
-
-  @Test
-  public void testGetTableDetailsWithoutTermsWhenThereIsNoImportanceModel() {
-    // As in the error state, where no importance model exists
-    when(catalog.getTables()).thenReturn(List.of(table1));
-
-    final String details = resourceProvider.getTableDetails("PUBLIC.BOOKS.BOOKS");
-
-    assertThat(details, not(containsString("\"terms\"")));
-  }
-
-  @Test
-  public void testGetTableDetailsWithRegexMetacharacterName() {
-    final Table matchingTable = new LightTable(schema, "BOOKS.2026");
-    final Table wildcardTable = new LightTable(schema, "BOOKSx2026");
-    when(catalog.getTables()).thenReturn(List.of(matchingTable, wildcardTable));
-
-    final String details = resourceProvider.getTableDetails("BOOKS.2026");
-    assertThat(details, is(containsString("BOOKS.2026")));
-  }
-
-  @Test
-  public void testGetTableDetailsNotFound() {
-    when(catalog.getTables()).thenReturn(Collections.emptyList());
-    final ExecutionRuntimeException e =
-        assertThrows(
-            ExecutionRuntimeException.class,
-            () -> resourceProvider.getTableDetails("NON_EXISTENT"));
-    assertThat(e.getMessage(), is("<NON_EXISTENT> not found"));
+  private String getTableDetailsWithVocabulary(final Vocabulary vocabulary) {
+    final ImportanceModel importanceModel =
+        ImportanceModelBuilder.builder(LightCatalogUtility.lightCatalog())
+            .withVocabulary(vocabulary)
+            .build();
+    ReflectionTestUtils.setField(resourceProvider, "importanceModel", importanceModel);
+    try {
+      return resourceProvider.getTableDetails("PUBLIC.BOOKS.BOOKS");
+    } finally {
+      ReflectionTestUtils.setField(resourceProvider, "importanceModel", null);
+    }
   }
 }

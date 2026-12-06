@@ -8,10 +8,11 @@
 
 package schemacrawler.tools.ai.mcpserver;
 
-import java.util.Collection;
-import java.util.Set;
 import static java.util.Objects.requireNonNull;
 import static us.fatehi.utility.Utility.isBlank;
+
+import java.util.Collection;
+import java.util.Set;
 import us.fatehi.utility.CollectionsUtility;
 import us.fatehi.utility.readconfig.EnvironmentVariableConfig;
 import us.fatehi.utility.readconfig.ReadConfig;

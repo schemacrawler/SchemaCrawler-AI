@@ -89,11 +89,6 @@ public class ToolProviderTest {
     }
 
     @Bean
-    ImportanceModel importanceModel() {
-      return mock(ImportanceModel.class);
-    }
-
-    @Bean
     ExcludeTools excludeTools() {
       return new ExcludeTools(Set.of("server-information"));
     }
@@ -101,6 +96,11 @@ public class ToolProviderTest {
     @Bean
     FunctionDefinitionRegistry functionDefinitionRegistry() {
       return FunctionDefinitionRegistry.getFunctionDefinitionRegistry();
+    }
+
+    @Bean
+    ImportanceModel importanceModel() {
+      return mock(ImportanceModel.class);
     }
 
     @Bean
@@ -132,32 +132,15 @@ public class ToolProviderTest {
 
   private static final int NUM_TOOLS = 11;
 
-  @Autowired private ToolProvider toolProvider;
-  @Autowired private DatabaseIdentity databaseIdentity;
-
-  @Test
-  @DisplayName("ToolProvider should return the right tools")
-  public void testToolProvider() throws Exception {
-    final List<SyncToolSpecification> schemaCrawlerTools = toolProvider.schemaCrawlerTools();
-    assertThat(schemaCrawlerTools.size(), is(NUM_TOOLS));
-
-    final List<String> actualToolNames =
-        schemaCrawlerTools.stream().map(function -> function.tool().name()).toList();
-    assertThat(
-        actualToolNames,
-        containsInAnyOrder(
-            "describe_er_relationships",
-            "describe_routines",
-            "describe_tables",
-            "diagram",
-            "detect_clusters",
-            "lint",
-            "list",
-            "list_members_of_tables",
-            "table_sample",
-            "table_importance",
-            "table_path"));
+  private static ImportanceModel model(final Vocabulary vocabulary) {
+    return ImportanceModelBuilder.builder(LightCatalogUtility.lightCatalog())
+        .withVocabulary(vocabulary)
+        .build();
   }
+
+  @Autowired private ToolProvider toolProvider;
+
+  @Autowired private DatabaseIdentity databaseIdentity;
 
   @Test
   @DisplayName("about_database is provided by the MCP server with configured identity")
@@ -186,6 +169,18 @@ public class ToolProviderTest {
   }
 
   @Test
+  @DisplayName("about_database description says to start there and mentions the terms")
+  public void testAboutDatabaseDescription() throws Exception {
+    final String description =
+        ToolProvider.class
+            .getMethod("aboutDatabase", McpSyncServerExchange.class)
+            .getAnnotation(McpTool.class)
+            .description();
+    assertThat(description, containsString("Start here"));
+    assertThat(description, containsString("most used terms in object names"));
+  }
+
+  @Test
   @DisplayName("about_database omits medium-confidence fingerprints")
   public void testAboutDatabaseOmitsMediumConfidenceFingerprint() {
     final DatabaseIdentity originalIdentity = databaseIdentity;
@@ -206,12 +201,6 @@ public class ToolProviderTest {
     } finally {
       ReflectionTestUtils.setField(toolProvider, "databaseIdentity", originalIdentity);
     }
-  }
-
-  private static ImportanceModel model(final Vocabulary vocabulary) {
-    return ImportanceModelBuilder.builder(LightCatalogUtility.lightCatalog())
-        .withVocabulary(vocabulary)
-        .build();
   }
 
   @Test
@@ -245,14 +234,26 @@ public class ToolProviderTest {
   }
 
   @Test
-  @DisplayName("about_database description says to start there and mentions the terms")
-  public void testAboutDatabaseDescription() throws Exception {
-    final String description =
-        ToolProvider.class
-            .getMethod("aboutDatabase", McpSyncServerExchange.class)
-            .getAnnotation(McpTool.class)
-            .description();
-    assertThat(description, containsString("Start here"));
-    assertThat(description, containsString("most used terms in object names"));
+  @DisplayName("ToolProvider should return the right tools")
+  public void testToolProvider() throws Exception {
+    final List<SyncToolSpecification> schemaCrawlerTools = toolProvider.schemaCrawlerTools();
+    assertThat(schemaCrawlerTools.size(), is(NUM_TOOLS));
+
+    final List<String> actualToolNames =
+        schemaCrawlerTools.stream().map(function -> function.tool().name()).toList();
+    assertThat(
+        actualToolNames,
+        containsInAnyOrder(
+            "describe_er_relationships",
+            "describe_routines",
+            "describe_tables",
+            "diagram",
+            "detect_clusters",
+            "lint",
+            "list",
+            "list_members_of_tables",
+            "table_sample",
+            "table_importance",
+            "table_path"));
   }
 }

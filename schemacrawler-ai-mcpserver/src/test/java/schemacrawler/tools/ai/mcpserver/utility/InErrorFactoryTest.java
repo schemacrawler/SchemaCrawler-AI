@@ -12,9 +12,7 @@ import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
 
 import java.sql.Connection;
-
 import org.junit.jupiter.api.Test;
-
 import schemacrawler.ermodel.model.ERModel;
 import schemacrawler.schema.Catalog;
 import us.fatehi.utility.datasource.DatabaseConnectionSource;

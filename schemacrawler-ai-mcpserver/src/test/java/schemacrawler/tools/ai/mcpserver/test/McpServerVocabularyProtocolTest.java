@@ -48,8 +48,6 @@ import us.fatehi.utility.datasource.DatabaseConnectionSources;
  */
 public class McpServerVocabularyProtocolTest {
 
-  private static final String TERMS_HEADER = "# Terms Used in This Database";
-
   private static class FixedVocabularyInitializer extends McpServerInitializer {
     private final Vocabulary vocabulary;
 
@@ -67,6 +65,8 @@ public class McpServerVocabularyProtocolTest {
       return ImportanceModelBuilder.builder(catalog).withVocabulary(vocabulary).build();
     }
   }
+
+  private static final String TERMS_HEADER = "# Terms Used in This Database";
 
   @Test
   public void trustedVocabularyIsShownInInstructionsAndAboutDatabase() throws Exception {
@@ -100,6 +100,14 @@ public class McpServerVocabularyProtocolTest {
     assertThat(emptyList.has("terms"), is(false));
   }
 
+  private String callTool(
+      final McpSyncClient client, final String name, final Map<String, Object> arguments) {
+    final CallToolResult result =
+        client.callTool(CallToolRequest.builder(name).arguments(arguments).build());
+    assertThat(result.isError(), is(false));
+    return ((TextContent) result.content().getFirst()).text();
+  }
+
   /** Returns the instructions, the about_database result and an empty list result. */
   private String[] run(final Vocabulary vocabulary) {
     try (final ConfigurableApplicationContext app =
@@ -128,13 +136,5 @@ public class McpServerVocabularyProtocolTest {
         client.closeGracefully();
       }
     }
-  }
-
-  private String callTool(
-      final McpSyncClient client, final String name, final Map<String, Object> arguments) {
-    final CallToolResult result =
-        client.callTool(CallToolRequest.builder(name).arguments(arguments).build());
-    assertThat(result.isError(), is(false));
-    return ((TextContent) result.content().getFirst()).text();
   }
 }

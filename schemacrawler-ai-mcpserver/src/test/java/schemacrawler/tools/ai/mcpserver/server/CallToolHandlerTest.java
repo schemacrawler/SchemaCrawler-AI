@@ -92,33 +92,6 @@ public class CallToolHandlerTest {
   }
 
   @Test
-  public void nestedArgumentsAreConvertedOnceWithoutOmittingValues() {
-    final FunctionCallback<NoParameters> callback = mock(FunctionCallback.class);
-    when(callback.execute(any(JsonNode.class), any(DatabaseConnectionSource.class)))
-        .thenReturn(new TextFunctionReturn("ok"));
-    final Map<String, Object> nested = new LinkedHashMap<>();
-    nested.put("nullable", null);
-    nested.put("empty", "");
-    nested.put("array", Collections.singletonList(null));
-    final Map<String, Object> arguments = Map.of("nested", nested);
-    final CallToolHandler handler = new CallToolHandler(callback, DatabaseIdentity.empty());
-    final CallToolResult result =
-        handler.apply(null, CallToolRequest.builder("test-tool").arguments(arguments).build());
-    assertThat(result.isError(), is(false));
-    assertThat(outputText(result), is("ok"));
-    final ArgumentCaptor<JsonNode> described = ArgumentCaptor.forClass(JsonNode.class);
-    final ArgumentCaptor<JsonNode> executed = ArgumentCaptor.forClass(JsonNode.class);
-    verify(callback).toCallObject(described.capture());
-    verify(callback).execute(executed.capture(), any(DatabaseConnectionSource.class));
-    assertSame(described.getValue(), executed.getValue());
-    assertThat(
-        executed.getValue(),
-        is(mapper.readTree("{\"nested\":{\"nullable\":null,\"empty\":\"\",\"array\":[null]}}")));
-    assertThat(nested.containsKey("nullable"), is(true));
-    assertThat(nested.get("empty"), is(""));
-  }
-
-  @Test
   public void exceptionResultWithIdentity() throws Exception {
     final FunctionExecutor<NoParameters> executor = mock(FunctionExecutor.class);
     when(executor.call()).thenThrow(new RuntimeException("Tool failed"));
@@ -128,6 +101,22 @@ public class CallToolHandlerTest {
     assertThat(result.isError(), is(true));
     assertThat(outputNode(result).has("database_server"), is(false));
     assertIdentityBlock(metadataNode(result).get("database_server"));
+  }
+
+  @Test
+  public void fingerprintOnlyIdentityDoesNotAddEmptyHeader() throws Exception {
+    final DatabaseIdentity fingerprintOnly =
+        new DatabaseIdentity(
+            null,
+            null,
+            null,
+            new DatabaseServerFingerprint(
+                "postgresql", HostClassification.INTERNAL, "a1b2c3", FingerprintConfidence.MEDIUM));
+    final JsonFunctionReturn functionReturn = new JsonFunctionReturn("list", listNode());
+
+    final CallToolResult result = callTool(executorReturning(functionReturn), fingerprintOnly);
+
+    assertThat(outputText(result), is(functionReturn.get()));
   }
 
   @Test
@@ -153,6 +142,33 @@ public class CallToolHandlerTest {
     assertThat(outputNode.get("list"), is(functionReturn.getResult().get("list")));
     assertThat(outputNode.size(), is(2));
     assertThat(metadataNode(result).has("database_server"), is(false));
+  }
+
+  @Test
+  public void nestedArgumentsAreConvertedOnceWithoutOmittingValues() {
+    final FunctionCallback<NoParameters> callback = mock(FunctionCallback.class);
+    when(callback.execute(any(JsonNode.class), any(DatabaseConnectionSource.class)))
+        .thenReturn(new TextFunctionReturn("ok"));
+    final Map<String, Object> nested = new LinkedHashMap<>();
+    nested.put("nullable", null);
+    nested.put("empty", "");
+    nested.put("array", Collections.singletonList(null));
+    final Map<String, Object> arguments = Map.of("nested", nested);
+    final CallToolHandler handler = new CallToolHandler(callback, DatabaseIdentity.empty());
+    final CallToolResult result =
+        handler.apply(null, CallToolRequest.builder("test-tool").arguments(arguments).build());
+    assertThat(result.isError(), is(false));
+    assertThat(outputText(result), is("ok"));
+    final ArgumentCaptor<JsonNode> described = ArgumentCaptor.forClass(JsonNode.class);
+    final ArgumentCaptor<JsonNode> executed = ArgumentCaptor.forClass(JsonNode.class);
+    verify(callback).toCallObject(described.capture());
+    verify(callback).execute(executed.capture(), any(DatabaseConnectionSource.class));
+    assertSame(described.getValue(), executed.getValue());
+    assertThat(
+        executed.getValue(),
+        is(mapper.readTree("{\"nested\":{\"nullable\":null,\"empty\":\"\",\"array\":[null]}}")));
+    assertThat(nested.containsKey("nullable"), is(true));
+    assertThat(nested.get("empty"), is(""));
   }
 
   @Test
@@ -191,22 +207,6 @@ public class CallToolHandlerTest {
     assertThat(databaseNode.has("fingerprint"), is(false));
     assertThat(databaseNode.has("confidence"), is(false));
     assertThat(databaseNode.has("host_classification"), is(false));
-  }
-
-  @Test
-  public void fingerprintOnlyIdentityDoesNotAddEmptyHeader() throws Exception {
-    final DatabaseIdentity fingerprintOnly =
-        new DatabaseIdentity(
-            null,
-            null,
-            null,
-            new DatabaseServerFingerprint(
-                "postgresql", HostClassification.INTERNAL, "a1b2c3", FingerprintConfidence.MEDIUM));
-    final JsonFunctionReturn functionReturn = new JsonFunctionReturn("list", listNode());
-
-    final CallToolResult result = callTool(executorReturning(functionReturn), fingerprintOnly);
-
-    assertThat(outputText(result), is(functionReturn.get()));
   }
 
   private CallToolResult callTool(

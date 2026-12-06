@@ -32,21 +32,6 @@ public class DatabaseIdentityUtilityTest {
           "postgresql", HostClassification.INTERNAL, "a1b2c3", FingerprintConfidence.MEDIUM);
 
   @Test
-  public void detailNodeMediumConfidenceOmitsFingerprint() {
-    final DatabaseIdentity identity =
-        new DatabaseIdentity("crm-prod", "CRM system of record", null, SERVER_FINGERPRINT);
-
-    assertThat(
-        DatabaseIdentityUtility.toDetailNode(identity).toString(),
-        is(
-            """
-            {\"alias\":\"crm-prod\",\
-            \"description\":\"CRM system of record\"}
-            """
-                .strip()));
-  }
-
-  @Test
   public void detailNodeHighConfidenceEmbedsSnakeCaseFingerprint() {
     final DatabaseIdentity identity =
         new DatabaseIdentity(
@@ -67,6 +52,21 @@ public class DatabaseIdentityUtilityTest {
   }
 
   @Test
+  public void detailNodeMediumConfidenceOmitsFingerprint() {
+    final DatabaseIdentity identity =
+        new DatabaseIdentity("crm-prod", "CRM system of record", null, SERVER_FINGERPRINT);
+
+    assertThat(
+        DatabaseIdentityUtility.toDetailNode(identity).toString(),
+        is(
+            """
+            {\"alias\":\"crm-prod\",\
+            \"description\":\"CRM system of record\"}
+            """
+                .strip()));
+  }
+
+  @Test
   public void detailNodeNothingSet() {
     assertThat(DatabaseIdentityUtility.toDetailNode(DatabaseIdentity.empty()).isEmpty(), is(true));
   }
@@ -83,6 +83,14 @@ public class DatabaseIdentityUtilityTest {
     assertThat(detailNode.has("database_product"), is(false));
     assertThat(detailNode.has("database_server_fingerprint"), is(false));
     assertThat(detailNode.get("description").asString(), is("CRM"));
+  }
+
+  @Test
+  public void fingerprintOnlyIdentityIsEmptyForCompactResults() {
+    final DatabaseIdentity identity = new DatabaseIdentity(null, null, null, SERVER_FINGERPRINT);
+
+    assertThat(identity.isEmpty(), is(true));
+    assertThat(DatabaseIdentityUtility.toResultNode(identity).isEmpty(), is(true));
   }
 
   @Test
@@ -161,13 +169,5 @@ public class DatabaseIdentityUtilityTest {
     assertThat(
         DatabaseIdentityUtility.toResultNode(identity).toString(),
         is("{\"database_product\":\"PostgreSQL\"}"));
-  }
-
-  @Test
-  public void fingerprintOnlyIdentityIsEmptyForCompactResults() {
-    final DatabaseIdentity identity = new DatabaseIdentity(null, null, null, SERVER_FINGERPRINT);
-
-    assertThat(identity.isEmpty(), is(true));
-    assertThat(DatabaseIdentityUtility.toResultNode(identity).isEmpty(), is(true));
   }
 }

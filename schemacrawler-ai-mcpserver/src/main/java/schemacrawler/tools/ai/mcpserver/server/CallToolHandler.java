@@ -90,6 +90,11 @@ class CallToolHandler
     return List.of(toolOutputContent(result), toolOutputMetadataContent(result));
   }
 
+  private boolean isJsonObjectResult(final FunctionReturn result) {
+    return result instanceof final JsonFunctionReturn jsonReturn
+        && jsonReturn.getResult() instanceof ObjectNode;
+  }
+
   /** Create content from the tool result. */
   private Content toolOutputContent(final FunctionReturn result) {
     final Content toolOutput =
@@ -112,11 +117,6 @@ class CallToolHandler
             .annotations(annotations)
             .build();
     return metadataContent;
-  }
-
-  private boolean isJsonObjectResult(final FunctionReturn result) {
-    return result instanceof final JsonFunctionReturn jsonReturn
-        && jsonReturn.getResult() instanceof ObjectNode;
   }
 
   private String toolOutputText(final FunctionReturn result) {

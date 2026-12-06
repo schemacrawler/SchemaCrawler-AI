@@ -71,6 +71,11 @@ public class SchemaCrawlerMCPServerTest {
     }
 
     @Bean
+    DatabaseIdentity databaseIdentity() {
+      return DatabaseIdentity.empty();
+    }
+
+    @Bean
     ERModel erModel() {
       return InErrorFactory.createErroredERModel();
     }
@@ -78,11 +83,6 @@ public class SchemaCrawlerMCPServerTest {
     @Bean
     ExcludeTools excludeTools() {
       return new ExcludeTools();
-    }
-
-    @Bean
-    DatabaseIdentity databaseIdentity() {
-      return DatabaseIdentity.empty();
     }
 
     @Bean
