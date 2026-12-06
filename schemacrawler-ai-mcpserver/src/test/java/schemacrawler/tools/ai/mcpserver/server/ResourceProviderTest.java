@@ -2,6 +2,7 @@ package schemacrawler.tools.ai.mcpserver.server;
 
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
@@ -10,6 +11,8 @@ import static org.mockito.Mockito.when;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,7 +20,10 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 import schemacrawler.ermodel.model.ERModel;
+import schemacrawler.importance.model.ImportanceModel;
+import schemacrawler.importance.model.implementation.ImportanceModelBuilder;
 import schemacrawler.schema.Catalog;
 import schemacrawler.schema.Routine;
 import schemacrawler.schema.Table;
@@ -28,6 +34,9 @@ import schemacrawler.test.utility.crawl.LightProcedure;
 import schemacrawler.test.utility.crawl.LightTable;
 import schemacrawler.tools.ai.mcpserver.ExcludeTools;
 import schemacrawler.tools.ai.mcpserver.McpServerTransportType;
+import schemacrawler.tools.ai.mcpserver.test.TestVocabularies;
+import schemacrawler.vocabulary.Vocabulary;
+import schemacrawler.vocabulary.VocabularyTerm;
 import us.fatehi.test.utility.TestObjectUtility;
 import us.fatehi.utility.datasource.DatabaseConnectionSource;
 import us.fatehi.utility.datasource.DatabaseConnectionSources;
@@ -89,6 +98,19 @@ public class ResourceProviderTest {
   private final Table table1 = new LightTable(schema, "BOOKS");
   private final Table table2 = new LightTable(new SchemaReference("PUBLIC", "OTHER"), "BOOKS");
 
+  private String getTableDetailsWithVocabulary(final Vocabulary vocabulary) {
+    final ImportanceModel importanceModel =
+        ImportanceModelBuilder.builder(LightCatalogUtility.lightCatalog())
+            .withVocabulary(vocabulary)
+            .build();
+    ReflectionTestUtils.setField(resourceProvider, "importanceModel", importanceModel);
+    try {
+      return resourceProvider.getTableDetails("PUBLIC.BOOKS.BOOKS");
+    } finally {
+      ReflectionTestUtils.setField(resourceProvider, "importanceModel", null);
+    }
+  }
+
   @Test
   public void testAmbiguousMatch() {
     when(catalog.getTables()).thenReturn(List.of(table1, table2));
@@ -124,6 +146,48 @@ public class ResourceProviderTest {
 
     final String details = resourceProvider.getTableDetails("PUBLIC.BOOKS.BOOKS");
     assertThat(details, is(containsString("BOOKS")));
+  }
+
+  @Test
+  public void testGetTableDetailsWithTermsWhenVocabularyIsTrusted() {
+    when(catalog.getTables()).thenReturn(List.of(table1));
+    final Vocabulary vocabulary = TestVocabularies.trustedWithTable(schema, "BOOKS");
+    final List<VocabularyTerm> terms = vocabulary.termsOf(table1.key());
+    assertThat(terms.size() > 0, is(true));
+
+    final String details = getTableDetailsWithVocabulary(vocabulary);
+
+    assertThat(details, is(containsString("\"terms\"")));
+    // The terms are in the same order as the vocabulary, and are limited
+    final Matcher matcher = Pattern.compile("\"word\" : \"([a-z]+)\"").matcher(details);
+    for (final VocabularyTerm term : terms.subList(0, Math.min(10, terms.size()))) {
+      assertThat(matcher.find(), is(true));
+      assertThat(matcher.group(1), is(term.word()));
+    }
+    assertThat(matcher.find(), is(false));
+  }
+
+  @Test
+  public void testGetTableDetailsWithoutTermsWhenVocabularyIsNotTrusted() {
+    when(catalog.getTables()).thenReturn(List.of(table1));
+    final Vocabulary vocabulary = TestVocabularies.untrustedWithTable(schema, "BOOKS");
+    // The vocabulary has terms for the table, but they are not shown
+    assertThat(vocabulary.termsOf(table1.key()).size() > 0, is(true));
+
+    final String details = getTableDetailsWithVocabulary(vocabulary);
+
+    assertThat(details, is(containsString("BOOKS")));
+    assertThat(details, not(containsString("\"terms\"")));
+  }
+
+  @Test
+  public void testGetTableDetailsWithoutTermsWhenThereIsNoImportanceModel() {
+    // As in the error state, where no importance model exists
+    when(catalog.getTables()).thenReturn(List.of(table1));
+
+    final String details = resourceProvider.getTableDetails("PUBLIC.BOOKS.BOOKS");
+
+    assertThat(details, not(containsString("\"terms\"")));
   }
 
   @Test

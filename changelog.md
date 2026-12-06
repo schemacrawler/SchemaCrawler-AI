@@ -2,6 +2,17 @@
 
 SchemaCrawler AI release notes.
 
+<a name="v18.0.5-1"></a>
+## v18.0.5-1
+
+- Add the terms used by each table to the `table_importance` tool result when the schema vocabulary is trusted
+- Build the importance model and the schema vocabulary once at startup, instead of building the vocabulary separately
+- Add a `TERMS` value to the `describe_tables` description scope, to return the terms used by each table when the schema vocabulary is trusted
+- Include the terms used by a table in the per-table details resource when the schema vocabulary is trusted
+- Add the terms used by the members of each cluster to the `detect_clusters` tool result when the schema vocabulary is trusted
+- Rename the `objects` field of terms in tool results and instructions to `count`, with `TermUsage` replacing `TermDocument`
+
+
 <a name="v18.0.4-1"></a>
 ## v18.0.4-1
 

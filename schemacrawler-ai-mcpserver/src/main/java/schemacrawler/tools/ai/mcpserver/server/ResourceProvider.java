@@ -23,6 +23,7 @@ import schemacrawler.ermodel.model.ERModel;
 import schemacrawler.filter.CatalogSearcher;
 import schemacrawler.filter.NamedObjectFilter;
 import schemacrawler.filter.NamedObjectFilters;
+import schemacrawler.importance.model.ImportanceModel;
 import schemacrawler.schema.Catalog;
 import schemacrawler.schema.DatabaseObject;
 import schemacrawler.schema.NamedObject;
@@ -65,6 +66,10 @@ public class ResourceProvider {
 
   @Autowired private ERModel erModel;
 
+  // The importance model owns the schema vocabulary, and is not provided in the error state
+  @Autowired(required = false)
+  private ImportanceModel importanceModel;
+
   @McpResource(
       uri = "catalog://routines/{routine_name}",
       name = "routine-details",
@@ -105,6 +110,7 @@ public class ResourceProvider {
     final TableDocument document =
         CompactCatalogBuilder.builder(catalog, erModel)
             .withAdditionalTableDetails(allTableDetails)
+            .withVocabulary(importanceModel == null ? null : importanceModel.getVocabulary())
             .buildTableDocument(table);
     return document.toObjectNode().toPrettyString();
   }

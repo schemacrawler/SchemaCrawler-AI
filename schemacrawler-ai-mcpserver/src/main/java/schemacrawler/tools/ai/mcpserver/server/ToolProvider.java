@@ -22,6 +22,7 @@ import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Service;
+import schemacrawler.importance.model.ImportanceModel;
 import schemacrawler.loader.catalog.summary.CatalogStats.SchemaStats;
 import schemacrawler.loader.catalog.summary.CatalogStatsUtility;
 import schemacrawler.schema.Catalog;
@@ -32,7 +33,6 @@ import schemacrawler.tools.ai.mcpserver.utility.DatabaseIdentityUtility;
 import schemacrawler.tools.ai.mcpserver.utility.VocabularyTerms;
 import schemacrawler.tools.ai.tools.FunctionDefinition;
 import schemacrawler.tools.ai.tools.FunctionDefinitionRegistry;
-import schemacrawler.vocabulary.Vocabulary;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
@@ -57,7 +57,7 @@ public class ToolProvider {
   @Autowired private boolean isOffline;
 
   @Autowired(required = false)
-  private Vocabulary vocabulary;
+  private ImportanceModel importanceModel;
 
   @McpTool(
       name = "mcp-server-health",
@@ -125,7 +125,9 @@ public class ToolProvider {
       aboutDatabase.set("schemas", mapper.valueToTree(schemaStats));
     }
 
-    VocabularyTerms.addTerms(aboutDatabase, vocabulary);
+    if (importanceModel != null) {
+      VocabularyTerms.addTerms(aboutDatabase, importanceModel.getVocabulary());
+    }
 
     // Log execution
     final CallToolLogger logger = new CallToolLogger(LOGGER, exchange);

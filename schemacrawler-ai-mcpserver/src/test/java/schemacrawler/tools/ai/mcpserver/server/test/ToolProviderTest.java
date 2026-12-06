@@ -30,6 +30,7 @@ import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.test.util.ReflectionTestUtils;
 import schemacrawler.ermodel.model.ERModel;
 import schemacrawler.importance.model.ImportanceModel;
+import schemacrawler.importance.model.implementation.ImportanceModelBuilder;
 import schemacrawler.schema.Catalog;
 import schemacrawler.test.utility.crawl.LightCatalogUtility;
 import schemacrawler.tools.ai.mcpserver.ExcludeTools;
@@ -38,6 +39,7 @@ import schemacrawler.tools.ai.mcpserver.server.DatabaseIdentity;
 import schemacrawler.tools.ai.mcpserver.server.ServerHealth;
 import schemacrawler.tools.ai.mcpserver.server.ToolHelper;
 import schemacrawler.tools.ai.mcpserver.server.ToolProvider;
+import schemacrawler.tools.ai.mcpserver.test.TestVocabularies;
 import schemacrawler.tools.ai.mcpserver.utility.DatabaseIdentityUtility;
 import schemacrawler.tools.ai.mcpserver.utility.InErrorFactory;
 import schemacrawler.tools.ai.mcpserver.utility.VocabularyTerms;
@@ -206,6 +208,12 @@ public class ToolProviderTest {
     }
   }
 
+  private static ImportanceModel model(final Vocabulary vocabulary) {
+    return ImportanceModelBuilder.builder(LightCatalogUtility.lightCatalog())
+        .withVocabulary(vocabulary)
+        .build();
+  }
+
   @Test
   @DisplayName("about_database has terms only when the vocabulary is trusted")
   public void testAboutDatabaseTerms() {
@@ -213,23 +221,26 @@ public class ToolProviderTest {
     assertThat(withoutVocabulary.has("terms"), is(false));
     assertThat(withoutVocabulary.has("terms_usage"), is(false));
 
-    final List<VocabularyTerm> terms = List.of(new VocabularyTerm("customers", "customer", 7));
-    ReflectionTestUtils.setField(toolProvider, "vocabulary", new Vocabulary(terms, false));
+    final Object originalModel = ReflectionTestUtils.getField(toolProvider, "importanceModel");
+    final Vocabulary untrustedVocabulary = TestVocabularies.untrusted();
+    ReflectionTestUtils.setField(toolProvider, "importanceModel", model(untrustedVocabulary));
     try {
       final JsonNode untrusted = toolProvider.aboutDatabase(null);
       assertThat(untrusted.toString(), is(withoutVocabulary.toString()));
 
-      ReflectionTestUtils.setField(toolProvider, "vocabulary", new Vocabulary(terms, true));
+      final Vocabulary trustedVocabulary = TestVocabularies.trusted(12);
+      ReflectionTestUtils.setField(toolProvider, "importanceModel", model(trustedVocabulary));
       final JsonNode trusted = toolProvider.aboutDatabase(null);
-      assertThat(trusted.get("terms").size(), is(1));
-      assertThat(trusted.get("terms").get(0).get("word").asString(), is("customers"));
-      assertThat(trusted.get("terms").get(0).get("objects").asInt(), is(7));
+      final VocabularyTerm firstTerm = trustedVocabulary.terms().get(0);
+      assertThat(trusted.get("terms").size(), is(trustedVocabulary.terms().size()));
+      assertThat(trusted.get("terms").get(0).get("word").asString(), is(firstTerm.word()));
+      assertThat(trusted.get("terms").get(0).get("count").asInt(), is(firstTerm.objectCount()));
       assertThat(trusted.get("terms_usage").asString(), is(VocabularyTerms.USAGE_SENTENCE));
       // Existing contents are unchanged
       assertThat(trusted.get("database_server"), is(withoutVocabulary.get("database_server")));
       assertThat(trusted.get("server_info"), is(withoutVocabulary.get("server_info")));
     } finally {
-      ReflectionTestUtils.setField(toolProvider, "vocabulary", null);
+      ReflectionTestUtils.setField(toolProvider, "importanceModel", originalModel);
     }
   }
 

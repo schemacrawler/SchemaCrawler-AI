@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.GenericApplicationContext;
 import org.springframework.core.env.MapPropertySource;
+import schemacrawler.importance.model.ImportanceModel;
 import schemacrawler.schema.Catalog;
 import schemacrawler.schemacrawler.exceptions.ExecutionRuntimeException;
 import schemacrawler.test.utility.crawl.LightCatalogUtility;
@@ -134,6 +135,7 @@ public class McpServerInitializerTest {
     assertThat(
         context.getBean("databaseConnectionSource"), instanceOf(DatabaseConnectionSource.class));
     assertThat(context.getBean("isInErrorState", Boolean.class), is(true));
+    assertThat(context.containsBean("importanceModel"), is(false));
     assertThat(context.containsBean("vocabulary"), is(false));
   }
 
@@ -151,10 +153,12 @@ public class McpServerInitializerTest {
     final ApplicationContext context = getContext(initializer);
 
     assertThat(context.getBean("catalog"), is(catalog));
+    assertThat(context.getBean("importanceModel"), instanceOf(ImportanceModel.class));
+    // The vocabulary is part of the importance model, and is not a separate bean
+    assertThat(context.containsBean("vocabulary"), is(false));
     assertThat(
-        context.getBean("importanceModel"),
-        instanceOf(schemacrawler.importance.model.ImportanceModel.class));
-    assertThat(context.getBean("vocabulary"), instanceOf(Vocabulary.class));
+        context.getBean("importanceModel", ImportanceModel.class).getVocabulary(),
+        instanceOf(Vocabulary.class));
     assertThat(context.getBean("mcpTransport"), is(McpServerTransportType.stdio));
     assertThat(context.getBean("isInErrorState", Boolean.class), is(false));
   }

@@ -28,7 +28,6 @@ import schemacrawler.tools.ai.mcpserver.utility.InErrorFactory;
 import schemacrawler.tools.ai.tools.FunctionDefinitionRegistry;
 import schemacrawler.tools.state.AbstractExecutionState;
 import schemacrawler.tools.utility.SchemaCrawlerUtility;
-import schemacrawler.vocabulary.CatalogVocabularyAnalyzer;
 import schemacrawler.vocabulary.Vocabulary;
 import us.fatehi.utility.datasource.DatabaseConnectionSource;
 import us.fatehi.utility.string.StringFormat;
@@ -140,9 +139,8 @@ public class McpServerInitializer extends AbstractExecutionState
     final Catalog catalog = getCatalog();
     final ERModel erModel = getERModel();
     final DatabaseConnectionSource connectionSource = getConnectionSource();
-    final ImportanceModel importanceModel =
-        isInErrorState ? null : ImportanceModelBuilder.builder(catalog).build();
-    final Vocabulary vocabulary = isInErrorState ? null : buildVocabulary(catalog);
+    final ImportanceModel importanceModel = isInErrorState ? null : buildImportanceModel(catalog);
+    final Vocabulary vocabulary = isInErrorState ? null : importanceModel.getVocabulary();
 
     context.registerBean("mcpTransport", McpServerTransportType.class, () -> mcpTransport);
     context.registerBean(
@@ -152,9 +150,6 @@ public class McpServerInitializer extends AbstractExecutionState
     context.registerBean("erModel", ERModel.class, () -> erModel);
     if (importanceModel != null) {
       context.registerBean("importanceModel", ImportanceModel.class, () -> importanceModel);
-    }
-    if (vocabulary != null) {
-      context.registerBean("vocabulary", Vocabulary.class, () -> vocabulary);
     }
     context.registerBean("isInErrorState", Boolean.class, () -> isInErrorState);
     context.registerBean(
@@ -176,20 +171,22 @@ public class McpServerInitializer extends AbstractExecutionState
   }
 
   /**
-   * Builds the schema vocabulary once, from the baseline catalog. It can be overridden to supply a
-   * different vocabulary, for example in tests.
+   * Builds the importance model once, from the baseline catalog. The model owns the schema
+   * vocabulary, so the vocabulary is built with it. It can be overridden to supply a different
+   * model, for example one with a fixed vocabulary in tests.
    *
    * @param catalog Loaded catalog
-   * @return Vocabulary, which is not shown unless it is trusted
+   * @return Importance model, whose vocabulary is not shown unless it is trusted
    */
-  protected Vocabulary buildVocabulary(final Catalog catalog) {
+  protected ImportanceModel buildImportanceModel(final Catalog catalog) {
     final long start = System.nanoTime();
-    final Vocabulary vocabulary = CatalogVocabularyAnalyzer.analyze(catalog);
+    final ImportanceModel importanceModel = ImportanceModelBuilder.builder(catalog).build();
     LOGGER.log(
         Level.INFO,
         new StringFormat(
-            "Built schema vocabulary in %d ms", (System.nanoTime() - start) / 1_000_000L));
-    return vocabulary;
+            "Built importance model and schema vocabulary in %d ms",
+            (System.nanoTime() - start) / 1_000_000L));
+    return importanceModel;
   }
 
   // The errored catalog throws on every call, so it cannot provide identity values
