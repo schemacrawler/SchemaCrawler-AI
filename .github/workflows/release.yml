@@ -14,8 +14,6 @@ jobs:
   release:
     name: Create Release
     runs-on: ubuntu-latest
-    env:
-      TAG_DOCKER_MCP_REGISTRY: docker-mcp-registry
     permissions:
       id-token: write # Required for OIDC authentication
       contents: write # Required to create a new tag
@@ -68,6 +66,25 @@ jobs:
         generate_release_notes: true
 
 # MOVE GITHUB TAG AND BRANCH FOR DOCKER MCP REGISTRY
+  # Separate job so that a failure here does not fail the build or release,
+  # and so that concurrent releases of different tags cannot interleave
+  # while moving the shared tag and branch.
+  move-docker-mcp-registry:
+    name: Move docker-mcp-registry tag and branch
+    needs: release
+    runs-on: ubuntu-latest
+    concurrency:
+      group: docker-mcp-registry-pointer
+      cancel-in-progress: false
+    env:
+      TAG_DOCKER_MCP_REGISTRY: docker-mcp-registry
+    permissions:
+      id-token: write # Required for gitsign OIDC authentication
+      contents: write # Required to move the tag and branch
+    steps:
+    - id: checkout
+      name: Checkout code
+      uses: actions/checkout@v4
     - id: install-gitsign
       name: Install gitsign for commit signing
       # See https://github.com/chainguard-dev/actions/blob/main/setup-gitsign/action.yml
@@ -78,31 +95,25 @@ jobs:
         GITSIGN_CONNECTOR_ID: "https://github.com/login/oauth"
         GITSIGN_TOKEN_PROVIDER: "github-actions"
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        SHA: ${{ github.sha }}
       shell: bash
       run: |
-        # Move docker-mcp-registry tag
         set -euo pipefail
-        ## Set username
         git config user.name "Sualeh Fatehi"
         git config user.email "sualeh@hotmail.com"
-        ## Verify that gitsign is available
         gitsign --version
-        ## Delete previous Docker Hub release and its tag
+        ## Delete previous Docker Hub release, if any (the tag is force-moved below)
         gh release delete "$TAG_DOCKER_MCP_REGISTRY" -y || true
-        git push origin --delete "refs/tags/$TAG_DOCKER_MCP_REGISTRY" || true
-        git rev-parse -q --verify "refs/tags/$TAG_DOCKER_MCP_REGISTRY" >/dev/null && git tag -d "$TAG_DOCKER_MCP_REGISTRY" || true
-        ## Re-tag to last commit
-        git tag -a "$TAG_DOCKER_MCP_REGISTRY" -m "SchemaCrawler AI Release to Docker Hub"
-        git push origin "refs/tags/$TAG_DOCKER_MCP_REGISTRY:refs/tags/$TAG_DOCKER_MCP_REGISTRY"
+        ## Re-tag to last commit, and force the remote tag to follow
+        git tag -fa "$TAG_DOCKER_MCP_REGISTRY" -m "SchemaCrawler AI Release to Docker Hub"
+        git push --force origin "refs/tags/$TAG_DOCKER_MCP_REGISTRY"
         git show --no-patch "$TAG_DOCKER_MCP_REGISTRY"
-
     - id: move-branch
       name: Update docker-mcp-registry branch
-      if: success() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+      if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
       env:
         SHA: ${{ github.sha }}
       shell: bash
       run: |
         set -euo pipefail
-        git push origin "$SHA:refs/heads/$TAG_DOCKER_MCP_REGISTRY"
+        ## The branch is a moving pointer, so overwrite it rather than fast-forward
+        git push --force origin "$SHA:refs/heads/$TAG_DOCKER_MCP_REGISTRY"
