@@ -13,7 +13,6 @@ import static schemacrawler.tools.ai.utility.JsonUtility.mapper;
 import static us.fatehi.utility.Utility.isBlank;
 import static us.fatehi.utility.Utility.trimToEmpty;
 
-import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.logging.Level;
@@ -28,15 +27,12 @@ import schemacrawler.schemacrawler.SchemaCrawlerOptions;
 import schemacrawler.schemacrawler.SchemaCrawlerOptionsBuilder;
 import schemacrawler.schemacrawler.SchemaRetrievalOptions;
 import schemacrawler.tools.databaseconnector.EnvironmentalDatabaseConnectionSourceBuilder;
-import schemacrawler.tools.offline.jdbc.OfflineConnection;
-import schemacrawler.tools.offline.jdbc.OfflineConnectionUtility;
 import schemacrawler.tools.options.Config;
 import schemacrawler.tools.options.ConfigUtility;
 import schemacrawler.tools.utility.DatabaseConnectorUtility;
 import schemacrawler.tools.utility.SchemaCrawlerUtility;
 import tools.jackson.databind.JsonNode;
 import us.fatehi.utility.datasource.DatabaseConnectionSource;
-import us.fatehi.utility.datasource.DatabaseConnectionSources;
 import us.fatehi.utility.readconfig.EnvironmentVariableConfig;
 import us.fatehi.utility.readconfig.ReadConfig;
 
@@ -49,7 +45,6 @@ public final class SchemaCrawlerContext {
   private static final String DATABASE_ALIAS = "SCHCRWLR_DATABASE_ALIAS";
   private static final String DATABASE_DESCRIPTION = "SCHCRWLR_DATABASE_DESCRIPTION";
   private static final String INFO_LEVEL = "SCHCRWLR_INFO_LEVEL";
-  private static final String OFFLINE_DATABASE = "SCHCRWLR_OFFLINE_DATABASE";
 
   private final ReadConfig envAccessor;
   private final SchemaCrawlerOptions schemaCrawlerOptions;
@@ -74,7 +69,7 @@ public final class SchemaCrawlerContext {
    *
    * @return List of command line arguments
    */
-  public DatabaseConnectionSource buildOperationsDatabaseConnectionSource() {
+  public DatabaseConnectionSource buildConnectionSource() {
     final DatabaseConnectionSource databaseConnectionSource =
         EnvironmentalDatabaseConnectionSourceBuilder.builder(envAccessor).build();
     return databaseConnectionSource;
@@ -99,7 +94,7 @@ public final class SchemaCrawlerContext {
   }
 
   public Catalog loadCatalog() {
-    final DatabaseConnectionSource connectionSource = buildCatalogDatabaseConnectionSource();
+    final DatabaseConnectionSource connectionSource = buildConnectionSource();
     final SchemaRetrievalOptions schemaRetrievalOptions =
         DatabaseConnectorUtility.matchSchemaRetrievalOptions(connectionSource);
     final Config additionalConfig = readAdditionalConfig();
@@ -111,21 +106,6 @@ public final class SchemaCrawlerContext {
 
   public SchemaCrawlerOptions schemaCrawlerOptions() {
     return schemaCrawlerOptions;
-  }
-
-  DatabaseConnectionSource buildCatalogDatabaseConnectionSource() {
-    final String offlineDatabasePathString =
-        trimToEmpty(envAccessor.getStringValue(OFFLINE_DATABASE, ""));
-    if (isBlank(offlineDatabasePathString)) {
-      return buildOperationsDatabaseConnectionSource();
-    }
-
-    final Path offlineDatabasePath = Path.of(offlineDatabasePathString);
-    final OfflineConnection offlineConnection =
-        OfflineConnectionUtility.newOfflineConnection(offlineDatabasePath);
-    final DatabaseConnectionSource dbConnectionSource =
-        DatabaseConnectionSources.fromConnection(offlineConnection);
-    return dbConnectionSource;
   }
 
   SchemaCrawlerOptions buildSchemaCrawlerOptions() {
