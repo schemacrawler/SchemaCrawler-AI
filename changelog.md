@@ -11,6 +11,7 @@ SchemaCrawler AI release notes.
 - Include the terms used by a table in the per-table details resource when the schema vocabulary is trusted
 - Add the terms used by the members of each cluster to the `detect_clusters` tool result when the schema vocabulary is trusted
 - Rename the `objects` field of terms in tool results and instructions to `count`, with `TermUsage` replacing `TermDocument`
+- Remove the `stem` field from the terms in the `table_importance` tool result, so that all terms have a `word` and a `count`
 
 
 <a name="v18.0.4-1"></a>
