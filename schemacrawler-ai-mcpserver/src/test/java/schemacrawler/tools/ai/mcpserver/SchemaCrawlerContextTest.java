@@ -11,6 +11,7 @@ package schemacrawler.tools.ai.mcpserver;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -51,31 +52,26 @@ public class SchemaCrawlerContextTest {
   }
 
   @Test
-  @DisplayName("Should build an offline catalog connection source when a snapshot is configured")
-  void shouldBuildOfflineCatalogDatabaseConnectionSource(@TempDir final Path tempDirectory)
-      throws Exception {
+  @DisplayName("Should build an offline connection source from the offline server and database")
+  void shouldBuildOfflineConnectionSource(@TempDir final Path tempDirectory) throws Exception {
     final Path snapshot = tempDirectory.resolve("catalog.ser");
     Files.writeString(snapshot, "offline catalog snapshot");
-    envAccessor.put("SCHCRWLR_OFFLINE_DATABASE", snapshot.toString());
+    envAccessor.put("SCHCRWLR_SERVER", "offline");
+    envAccessor.put("SCHCRWLR_DATABASE", snapshot.toString());
     context = new SchemaCrawlerContext(envAccessor);
 
-    try (DatabaseConnectionSource connectionSource =
-        context.buildCatalogDatabaseConnectionSource()) {
+    try (DatabaseConnectionSource connectionSource = context.buildConnectionSource()) {
       assertTrue(DatabaseConnectionSourceUtility.isOffline(connectionSource));
     }
   }
 
   @Test
-  @DisplayName("Should use the configured connection source for an online catalog")
-  void shouldBuildOnlineCatalogDatabaseConnectionSource() throws Exception {
-    envAccessor.put("SCHCRWLR_JDBC_URL", "jdbc:hsqldb:mem:online_catalog_source");
+  @DisplayName("Should fail when the offline server has no database")
+  void shouldFailOfflineServerWithoutDatabase() {
+    envAccessor.put("SCHCRWLR_SERVER", "offline");
     context = new SchemaCrawlerContext(envAccessor);
 
-    try (DatabaseConnectionSource connectionSource =
-            context.buildCatalogDatabaseConnectionSource();
-        Connection connection = connectionSource.get()) {
-      assertThat(connection.isValid(1), is(true));
-    }
+    assertThrows(Exception.class, () -> context.loadCatalog());
   }
 
   @Test
@@ -84,8 +80,7 @@ public class SchemaCrawlerContextTest {
     envAccessor.put("SCHCRWLR_JDBC_URL", "jdbc:hsqldb:mem:operations_source");
     context = new SchemaCrawlerContext(envAccessor);
 
-    try (DatabaseConnectionSource connectionSource =
-            context.buildOperationsDatabaseConnectionSource();
+    try (DatabaseConnectionSource connectionSource = context.buildConnectionSource();
         Connection connection = connectionSource.get()) {
       assertThat(connection.isValid(1), is(true));
     }
@@ -125,8 +120,7 @@ public class SchemaCrawlerContextTest {
     envAccessor.put("SCHCRWLR_JDBC_URL", "jdbc:hsqldb:mem:loaded_catalog");
     context = new SchemaCrawlerContext(envAccessor);
 
-    try (DatabaseConnectionSource connectionSource =
-            context.buildOperationsDatabaseConnectionSource();
+    try (DatabaseConnectionSource connectionSource = context.buildConnectionSource();
         Connection connection = connectionSource.get();
         Statement statement = connection.createStatement()) {
       statement.execute("CREATE TABLE context_test_table (id INTEGER)");

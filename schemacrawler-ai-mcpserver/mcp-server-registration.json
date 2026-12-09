@@ -109,13 +109,6 @@
           "name": "SCHCRWLR_EXCLUDE_TOOLS"
         },
         {
-          "description": "Optional path to a serialized offline catalog snapshot. When set, catalog loading uses this snapshot.",
-          "isRequired": false,
-          "format": "string",
-          "isSecret": false,
-          "name": "SCHCRWLR_OFFLINE_DATABASE"
-        },
-        {
           "description": "Additional SchemaCrawler configuration encoded as a JSON object. Invalid JSON logs a warning and uses empty additional configuration; do not include secrets.",
           "isRequired": false,
           "format": "string",

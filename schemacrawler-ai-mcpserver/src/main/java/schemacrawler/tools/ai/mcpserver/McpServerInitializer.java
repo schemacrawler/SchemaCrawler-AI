@@ -113,7 +113,7 @@ public class McpServerInitializer extends AbstractExecutionState
     if (!isInErrorState) {
       DatabaseConnectionSource connectionSource;
       try {
-        connectionSource = scContext.buildOperationsDatabaseConnectionSource();
+        connectionSource = scContext.buildConnectionSource();
         requireNonNull(connectionSource, "Connection source is not built");
       } catch (final Exception e) {
         if (mcpTransport != McpServerTransportType.stdio) {
