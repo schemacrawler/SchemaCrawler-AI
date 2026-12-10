@@ -8,7 +8,10 @@
 
 package schemacrawler.tools.ai.mcpserver;
 
+import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.not;
+import static org.hamcrest.CoreMatchers.sameInstance;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -19,6 +22,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -260,5 +269,63 @@ public class SchemaCrawlerContextTest {
     envAccessor.put("SCHCRWLR_INFO_LEVEL", "invalid");
     context = new SchemaCrawlerContext(envAccessor);
     assertThat(context.readInfoLevel(), is(InfoLevel.standard));
+  }
+
+  @Test
+  @DisplayName("Should build one connection source and close it")
+  void shouldBuildOneConnectionSourceAndClose() throws Exception {
+    envAccessor.put("SCHCRWLR_JDBC_URL", "jdbc:hsqldb:mem:one_source");
+    context = new SchemaCrawlerContext(envAccessor);
+
+    final DatabaseConnectionSource first = context.buildConnectionSource();
+    final DatabaseConnectionSource second = context.buildConnectionSource();
+    assertThat(second, sameInstance(first));
+    assertThat(DatabaseConnectionSourceUtility.canConnect(first), is(true));
+
+    context.close();
+
+    // A closed source cannot be used
+    assertThat(DatabaseConnectionSourceUtility.canConnect(first), is(false));
+    // Closing again is harmless
+    context.close();
+  }
+
+  @Test
+  @DisplayName("Should not log the additional configuration value when it cannot be parsed")
+  void shouldNotLogMalformedAdditionalConfig() {
+    final String secret = "{ \"password\": \"s3cr3t-value\" ";
+    envAccessor.put("SCHCRWLR_ADDITIONAL_CONFIG", secret);
+    context = new SchemaCrawlerContext(envAccessor);
+
+    final List<LogRecord> records = new ArrayList<>();
+    final Handler handler =
+        new Handler() {
+          @Override
+          public void close() {}
+
+          @Override
+          public void flush() {}
+
+          @Override
+          public void publish(final LogRecord record) {
+            records.add(record);
+          }
+        };
+    final Logger logger = Logger.getLogger(SchemaCrawlerContext.class.getName());
+    logger.addHandler(handler);
+    try {
+      final Config config = context.readAdditionalConfig();
+      assertThat(config.size(), is(0));
+    } finally {
+      logger.removeHandler(handler);
+    }
+
+    assertThat(records.size(), is(1));
+    assertThat(records.get(0).getLevel(), is(Level.WARNING));
+    final StringBuilder logText = new StringBuilder(records.get(0).getMessage());
+    if (records.get(0).getThrown() != null) {
+      logText.append(records.get(0).getThrown());
+    }
+    assertThat(logText.toString(), not(containsString("s3cr3t-value")));
   }
 }

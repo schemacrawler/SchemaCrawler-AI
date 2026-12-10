@@ -56,7 +56,9 @@ public class McpServerVocabularyProtocolTest {
           LightCatalogUtility.lightCatalog(),
           DatabaseConnectionSources.fromConnection(TestObjectUtility.mockConnection()),
           McpServerTransportType.http,
-          Collections.emptyList());
+          Collections.emptyList(),
+          "",
+          "");
       this.vocabulary = vocabulary;
     }
 

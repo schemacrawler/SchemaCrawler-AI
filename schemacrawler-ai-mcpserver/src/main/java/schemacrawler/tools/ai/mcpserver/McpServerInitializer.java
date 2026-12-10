@@ -26,7 +26,6 @@ import schemacrawler.schemacrawler.exceptions.ExecutionRuntimeException;
 import schemacrawler.tools.ai.mcpserver.server.DatabaseIdentity;
 import schemacrawler.tools.ai.mcpserver.utility.DatabaseConnectionSourceUtility;
 import schemacrawler.tools.ai.mcpserver.utility.DatabaseIdentityUtility;
-import schemacrawler.tools.ai.mcpserver.utility.InErrorFactory;
 import schemacrawler.tools.ai.tools.FunctionDefinitionRegistry;
 import schemacrawler.tools.state.AbstractExecutionState;
 import schemacrawler.tools.utility.SchemaCrawlerUtility;
@@ -44,35 +43,42 @@ public class McpServerInitializer extends AbstractExecutionState
   private final ExcludeTools excludeTools;
   private final DatabaseIdentity databaseIdentity;
 
+  /**
+   * Prepares the MCP server. The server is in the error state, with no catalog data, if the catalog
+   * is null or the connection source cannot connect.
+   *
+   * @param catalog Loaded catalog, or null if it could not be loaded
+   * @param connectionSource Connection source for tools that use a live connection
+   * @param mcpTransport MCP server transport
+   * @param excludeTools Names of tools to exclude
+   * @param databaseAlias Database alias set by the MCP server administrator, may be empty
+   * @param databaseDescription Database description set by the administrator, may be empty
+   */
   public McpServerInitializer(
       final Catalog catalog,
       final DatabaseConnectionSource connectionSource,
       final McpServerTransportType mcpTransport,
-      final Collection<String> excludeTools) {
+      final Collection<String> excludeTools,
+      final String databaseAlias,
+      final String databaseDescription) {
 
     this.mcpTransport = requireNonNull(mcpTransport, "No MCP Server transport provided");
     if (mcpTransport == McpServerTransportType.unknown) {
       throw new ExecutionRuntimeException("Unknown MCP Server transport type");
     }
 
-    boolean isInErrorState = !DatabaseConnectionSourceUtility.canConnect(connectionSource);
+    isInErrorState =
+        catalog == null || !DatabaseConnectionSourceUtility.canConnect(connectionSource);
 
-    if (catalog == null) {
-      isInErrorState = true;
-    }
-
-    if (isInErrorState) {
-      setCatalog(InErrorFactory.createErroredCatalog());
-      setERModel(InErrorFactory.createErroredERModel());
-      setConnectionSource(InErrorFactory.createErroredConnectionSource());
-    } else {
+    if (!isInErrorState) {
       setCatalog(catalog);
       setERModel(SchemaCrawlerUtility.buildERModel(catalog));
       setConnectionSource(connectionSource);
     }
-    this.isInErrorState = isInErrorState;
 
-    databaseIdentity = DatabaseIdentityUtility.from(null, null, nonErroredCatalog());
+    databaseIdentity =
+        DatabaseIdentityUtility.from(
+            databaseAlias, databaseDescription, isInErrorState ? null : catalog);
 
     if (excludeTools == null) {
       this.excludeTools = new ExcludeTools();
@@ -81,83 +87,15 @@ public class McpServerInitializer extends AbstractExecutionState
     }
   }
 
-  public McpServerInitializer(
-      final SchemaCrawlerContext scContext, final McpServerContext context) {
-    requireNonNull(scContext, "No SchemaCrawler context provided");
-    requireNonNull(context, "No MCP Server context provided");
-
-    mcpTransport = context.mcpTransport();
-
-    // Load the catalog with the catalog data source
-    boolean isInErrorState = false;
-    Catalog catalog;
-    try {
-      catalog = scContext.loadCatalog();
-    } catch (final Exception e) {
-      LOGGER.log(Level.WARNING, "Could not load catalog", e);
-      if (mcpTransport != McpServerTransportType.stdio) {
-        throw e;
-      }
-      catalog = InErrorFactory.createErroredCatalog();
-      isInErrorState = true;
-    }
-    setCatalog(catalog);
-
-    if (!isInErrorState) {
-      setERModel(SchemaCrawlerUtility.buildERModel(catalog));
-    } else {
-      setERModel(InErrorFactory.createErroredERModel());
-    }
-
-    // Once the catalog is loaded, use the operations database connection source
-    if (!isInErrorState) {
-      DatabaseConnectionSource connectionSource;
-      try {
-        connectionSource = scContext.buildConnectionSource();
-        requireNonNull(connectionSource, "Connection source is not built");
-      } catch (final Exception e) {
-        if (mcpTransport != McpServerTransportType.stdio) {
-          throw e;
-        }
-        connectionSource = InErrorFactory.createErroredConnectionSource();
-      }
-      setConnectionSource(connectionSource);
-    } else {
-      setConnectionSource(InErrorFactory.createErroredConnectionSource());
-    }
-
-    this.isInErrorState = isInErrorState;
-
-    databaseIdentity =
-        DatabaseIdentityUtility.from(
-            scContext.databaseAlias(), scContext.databaseDescription(), nonErroredCatalog());
-
-    excludeTools = new ExcludeTools(context.excludeTools());
-  }
-
   @Override
   public void initialize(@NonNull final GenericApplicationContext context) {
 
-    final Catalog catalog = getCatalog();
-    final ERModel erModel = getERModel();
-    final DatabaseConnectionSource connectionSource = getConnectionSource();
-    final ImportanceModel importanceModel = isInErrorState ? null : buildImportanceModel(catalog);
+    final ImportanceModel importanceModel =
+        isInErrorState ? null : buildImportanceModel(getCatalog());
     final Vocabulary vocabulary = isInErrorState ? null : importanceModel.getVocabulary();
 
     context.registerBean("mcpTransport", McpServerTransportType.class, () -> mcpTransport);
-    context.registerBean(
-        "databaseConnectionSource", DatabaseConnectionSource.class, () -> connectionSource);
-    context.registerAlias("databaseConnectionSource", "connectionSource");
-    context.registerBean("catalog", Catalog.class, () -> catalog);
-    context.registerBean("erModel", ERModel.class, () -> erModel);
-    if (importanceModel != null) {
-      context.registerBean("importanceModel", ImportanceModel.class, () -> importanceModel);
-    }
     context.registerBean("isInErrorState", Boolean.class, () -> isInErrorState);
-    context.registerBean(
-        "isOffline",
-        Boolean.class,
-        () -> DatabaseConnectionSourceUtility.isOffline(connectionSource));
     context.registerBean("databaseIdentity", DatabaseIdentity.class, () -> databaseIdentity);
     context.registerBean(
         "functionDefinitionRegistry",
@@ -166,7 +104,27 @@ public class McpServerInitializer extends AbstractExecutionState
             FunctionDefinitionRegistry::getFunctionDefinitionRegistry);
     context.registerBean("excludeTools", ExcludeTools.class, () -> excludeTools);
 
-    // Highest precedence, so that the generated MCP server instructions cannot be overridden
+    // No catalog data is registered in the error state, so that requests fail early
+    if (isInErrorState) {
+      context.registerBean("isOffline", Boolean.class, () -> true);
+    } else {
+      final Catalog catalog = getCatalog();
+      final ERModel erModel = getERModel();
+      final DatabaseConnectionSource connectionSource = getConnectionSource();
+      context.registerBean(
+          "databaseConnectionSource", DatabaseConnectionSource.class, () -> connectionSource);
+      context.registerAlias("databaseConnectionSource", "connectionSource");
+      context.registerBean("catalog", Catalog.class, () -> catalog);
+      context.registerBean("erModel", ERModel.class, () -> erModel);
+      context.registerBean("importanceModel", ImportanceModel.class, () -> importanceModel);
+      context.registerBean(
+          "isOffline",
+          Boolean.class,
+          () -> DatabaseConnectionSourceUtility.isOffline(connectionSource));
+    }
+
+    // Highest precedence, so that the generated MCP server instructions cannot be
+    // overridden
     context
         .getEnvironment()
         .getPropertySources()
@@ -190,10 +148,5 @@ public class McpServerInitializer extends AbstractExecutionState
             "Built importance model and schema vocabulary in %d ms",
             (System.nanoTime() - start) / 1_000_000L));
     return importanceModel;
-  }
-
-  // The errored catalog throws on every call, so it cannot provide identity values
-  private Catalog nonErroredCatalog() {
-    return isInErrorState ? null : getCatalog();
   }
 }

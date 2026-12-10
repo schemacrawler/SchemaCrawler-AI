@@ -12,7 +12,9 @@ import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;
 import io.modelcontextprotocol.server.McpSyncServerExchange;
@@ -32,16 +34,17 @@ import schemacrawler.ermodel.model.ERModel;
 import schemacrawler.importance.model.ImportanceModel;
 import schemacrawler.importance.model.implementation.ImportanceModelBuilder;
 import schemacrawler.schema.Catalog;
+import schemacrawler.schemacrawler.exceptions.ExecutionRuntimeException;
 import schemacrawler.test.utility.crawl.LightCatalogUtility;
 import schemacrawler.tools.ai.mcpserver.ExcludeTools;
 import schemacrawler.tools.ai.mcpserver.McpServerTransportType;
 import schemacrawler.tools.ai.mcpserver.server.DatabaseIdentity;
+import schemacrawler.tools.ai.mcpserver.server.ErrorStateCheck;
 import schemacrawler.tools.ai.mcpserver.server.ServerHealth;
 import schemacrawler.tools.ai.mcpserver.server.ToolHelper;
 import schemacrawler.tools.ai.mcpserver.server.ToolProvider;
 import schemacrawler.tools.ai.mcpserver.test.TestVocabularies;
 import schemacrawler.tools.ai.mcpserver.utility.DatabaseIdentityUtility;
-import schemacrawler.tools.ai.mcpserver.utility.InErrorFactory;
 import schemacrawler.tools.ai.mcpserver.utility.VocabularyTerms;
 import schemacrawler.tools.ai.tools.FunctionDefinitionRegistry;
 import schemacrawler.vocabulary.Vocabulary;
@@ -85,7 +88,7 @@ public class ToolProviderTest {
 
     @Bean
     ERModel erModel() {
-      return InErrorFactory.createErroredERModel();
+      return mock(ERModel.class);
     }
 
     @Bean
@@ -141,6 +144,8 @@ public class ToolProviderTest {
   @Autowired private ToolProvider toolProvider;
 
   @Autowired private DatabaseIdentity databaseIdentity;
+
+  @Autowired private ServerHealth serverHealth;
 
   @Test
   @DisplayName("about_database is provided by the MCP server with configured identity")
@@ -255,5 +260,18 @@ public class ToolProviderTest {
             "table_sample",
             "table_importance",
             "table_path"));
+  }
+
+  @Test
+  @DisplayName("about_database fails with a descriptive message in the error state")
+  public void testAboutDatabaseInErrorState() {
+    when(serverHealth.isInErrorState()).thenReturn(true);
+    try {
+      final ExecutionRuntimeException e =
+          assertThrows(ExecutionRuntimeException.class, () -> toolProvider.aboutDatabase(null));
+      assertThat(e.getMessage(), is(ErrorStateCheck.ERROR_MESSAGE));
+    } finally {
+      when(serverHealth.isInErrorState()).thenReturn(false);
+    }
   }
 }
