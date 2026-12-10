@@ -9,12 +9,16 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
+import io.modelcontextprotocol.util.DefaultMcpUriTemplateManager;
+import io.modelcontextprotocol.util.McpUriTemplateManager;
+import java.net.URI;
 import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.ai.mcp.annotation.McpResource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -35,6 +39,7 @@ import schemacrawler.test.utility.crawl.LightTable;
 import schemacrawler.tools.ai.mcpserver.ExcludeTools;
 import schemacrawler.tools.ai.mcpserver.McpServerTransportType;
 import schemacrawler.tools.ai.mcpserver.test.TestVocabularies;
+import schemacrawler.utility.identity.ObjectIds;
 import schemacrawler.vocabulary.Vocabulary;
 import schemacrawler.vocabulary.VocabularyTerm;
 import us.fatehi.test.utility.TestObjectUtility;
@@ -228,6 +233,61 @@ public class ResourceProviderTest {
       assertThat(routineException.getMessage(), is(ErrorStateCheck.ERROR_MESSAGE));
     } finally {
       when(serverHealth.isInErrorState()).thenReturn(false);
+    }
+  }
+
+  @Test
+  public void testTableUriFromIdentifierReadsTheTable() throws Exception {
+    final String template =
+        ResourceProvider.class
+            .getMethod("getTableDetails", String.class)
+            .getAnnotation(McpResource.class)
+            .uri();
+    final McpUriTemplateManager templateManager = new DefaultMcpUriTemplateManager(template);
+
+    for (final String name : List.of("BOOKS", "order details", "a/b", "注文")) {
+      final Table table = new LightTable(schema, name);
+      when(catalog.getTables()).thenReturn(List.of(table));
+
+      final URI uri = ObjectIds.of(table).get().toUri();
+      for (final String requestUri : List.of(uri.toString(), uri.toASCIIString())) {
+        assertThat("<" + requestUri + "> matches", templateManager.matches(requestUri), is(true));
+        final String tableName =
+            templateManager.extractVariableValues(requestUri).get("table_name");
+        final String details = resourceProvider.getTableDetails(tableName);
+        assertThat("<" + requestUri + "> reads <" + name + ">", details, is(containsString(name)));
+      }
+    }
+  }
+
+  @Test
+  public void testRoutineUriFromIdentifierReadsTheRoutine() throws Exception {
+    final String template =
+        ResourceProvider.class
+            .getMethod("getRoutineDetails", String.class)
+            .getAnnotation(McpResource.class)
+            .uri();
+    final McpUriTemplateManager templateManager = new DefaultMcpUriTemplateManager(template);
+
+    for (final String name : List.of("NEW_BOOK", "find order", "a/b")) {
+      final Routine routine = new LightProcedure(schema, name);
+      when(catalog.getRoutines()).thenReturn(List.of(routine));
+
+      final URI uri = ObjectIds.of(routine).get().toUri();
+      assertThat("<" + uri + "> matches", templateManager.matches(uri.toString()), is(true));
+      final String routineName =
+          templateManager.extractVariableValues(uri.toString()).get("routine_name");
+      final String details = resourceProvider.getRoutineDetails(routineName);
+      assertThat("<" + uri + "> reads <" + name + ">", details, is(containsString(name)));
+    }
+  }
+
+  @Test
+  public void testNameWithPercentSignStillMatchesLiterally() {
+    for (final String name : List.of("100%", "a%41")) {
+      when(catalog.getTables()).thenReturn(List.of(new LightTable(schema, name)));
+      final String details = resourceProvider.getTableDetails("PUBLIC.BOOKS." + name);
+      assertThat(details, is(containsString(name)));
     }
   }
 }
