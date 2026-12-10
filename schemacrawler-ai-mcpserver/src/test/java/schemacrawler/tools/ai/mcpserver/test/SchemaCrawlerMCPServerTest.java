@@ -31,6 +31,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.RestClient;
 import schemacrawler.ermodel.model.ERModel;
+import schemacrawler.importance.model.ImportanceModel;
 import schemacrawler.schema.Catalog;
 import schemacrawler.tools.ai.mcpserver.ExcludeTools;
 import schemacrawler.tools.ai.mcpserver.McpServerMain.McpServer;
@@ -38,7 +39,6 @@ import schemacrawler.tools.ai.mcpserver.McpServerTransportType;
 import schemacrawler.tools.ai.mcpserver.server.DatabaseIdentity;
 import schemacrawler.tools.ai.mcpserver.server.ServerHealth;
 import schemacrawler.tools.ai.mcpserver.test.SchemaCrawlerMCPServerTest.MockConfig;
-import schemacrawler.tools.ai.mcpserver.utility.InErrorFactory;
 import schemacrawler.tools.ai.tools.FunctionDefinitionRegistry;
 import us.fatehi.utility.datasource.DatabaseConnectionSource;
 
@@ -62,7 +62,7 @@ public class SchemaCrawlerMCPServerTest {
 
     @Bean
     Catalog catalog() {
-      return InErrorFactory.createErroredCatalog();
+      return mock(Catalog.class);
     }
 
     @Bean
@@ -76,8 +76,13 @@ public class SchemaCrawlerMCPServerTest {
     }
 
     @Bean
+    ImportanceModel importanceModel() {
+      return mock(ImportanceModel.class);
+    }
+
+    @Bean
     ERModel erModel() {
-      return InErrorFactory.createErroredERModel();
+      return mock(ERModel.class);
     }
 
     @Bean

@@ -10,6 +10,7 @@ package schemacrawler.tools.ai.mcpserver.server;
 
 import static java.util.Objects.requireNonNull;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
+import static schemacrawler.tools.ai.mcpserver.server.ErrorStateCheck.failIfInErrorState;
 import static us.fatehi.utility.Utility.trimToEmpty;
 
 import java.util.Collection;
@@ -62,9 +63,14 @@ public class ResourceProvider {
         ::test;
   }
 
-  @Autowired private Catalog catalog;
+  @Autowired private ServerHealth serverHealth;
 
-  @Autowired private ERModel erModel;
+  // The catalog and ER model are not provided in the error state
+  @Autowired(required = false)
+  private Catalog catalog;
+
+  @Autowired(required = false)
+  private ERModel erModel;
 
   // The importance model owns the schema vocabulary, and is not provided in the error state
   @Autowired(required = false)
@@ -79,6 +85,8 @@ public class ResourceProvider {
   public String getRoutineDetails(
       @McpArg(name = "routine_name", description = "Fully-qualified routine name.", required = true)
           final String routineName) {
+
+    failIfInErrorState(serverHealth);
 
     final Collection<Routine> routines =
         CatalogSearcher.search(catalog).findRoutines(exactNameOrFullNameFilter(routineName));
@@ -101,6 +109,8 @@ public class ResourceProvider {
   public String getTableDetails(
       @McpArg(name = "table_name", description = "Fully-qualified table name.", required = true)
           final String tableName) {
+
+    failIfInErrorState(serverHealth);
 
     final Collection<Table> tables =
         CatalogSearcher.search(catalog).findTables(exactNameOrFullNameFilter(tableName));

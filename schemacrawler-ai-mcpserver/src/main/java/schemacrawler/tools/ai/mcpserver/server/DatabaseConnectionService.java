@@ -26,7 +26,9 @@ public class DatabaseConnectionService {
     return instance.databaseConnectionSource;
   }
 
-  @Autowired private DatabaseConnectionSource databaseConnectionSource;
+  // The connection source is not provided in the error state
+  @Autowired(required = false)
+  private DatabaseConnectionSource databaseConnectionSource;
 
   @PostConstruct
   public void initialize() {

@@ -9,6 +9,7 @@
 package schemacrawler.tools.ai.mcpserver.server;
 
 import static schemacrawler.tools.ai.mcpserver.server.CallToolLogger.TurnType.RESPONSE;
+import static schemacrawler.tools.ai.mcpserver.server.ErrorStateCheck.failIfInErrorState;
 import static schemacrawler.tools.ai.utility.JsonUtility.mapper;
 
 import io.modelcontextprotocol.server.McpServerFeatures;
@@ -49,7 +50,11 @@ public class ToolProvider {
   private static final Logger LOGGER = Logger.getLogger(ToolProvider.class.getCanonicalName());
 
   @Autowired private ServerHealth serverHealth;
-  @Autowired private Catalog catalog;
+
+  // The catalog is not provided in the error state
+  @Autowired(required = false)
+  private Catalog catalog;
+
   @Autowired private DatabaseIdentity databaseIdentity;
   @Autowired private FunctionDefinitionRegistry functionDefinitionRegistry;
   @Autowired private ToolHelper toolHelper;
@@ -79,6 +84,8 @@ public class ToolProvider {
               idempotentHint = true,
               openWorldHint = false))
   public JsonNode aboutDatabase(final McpSyncServerExchange exchange) {
+
+    failIfInErrorState(serverHealth);
 
     final DatabaseInfo databaseInfo = catalog.getDatabaseInfo();
     final ObjectNode aboutDatabase = mapper.createObjectNode();

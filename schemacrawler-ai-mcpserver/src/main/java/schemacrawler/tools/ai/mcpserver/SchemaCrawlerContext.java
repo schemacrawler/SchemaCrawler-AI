@@ -13,6 +13,7 @@ import static schemacrawler.tools.ai.utility.JsonUtility.mapper;
 import static us.fatehi.utility.Utility.isBlank;
 import static us.fatehi.utility.Utility.trimToEmpty;
 
+import java.io.Closeable;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.logging.Level;
@@ -37,7 +38,7 @@ import us.fatehi.utility.readconfig.EnvironmentVariableConfig;
 import us.fatehi.utility.readconfig.ReadConfig;
 
 /** Inner class that handles the MCP server setup. */
-public final class SchemaCrawlerContext {
+public final class SchemaCrawlerContext implements Closeable {
 
   private static final Logger LOGGER = Logger.getLogger(SchemaCrawlerContext.class.getName());
 
@@ -48,6 +49,7 @@ public final class SchemaCrawlerContext {
 
   private final ReadConfig envAccessor;
   private final SchemaCrawlerOptions schemaCrawlerOptions;
+  private DatabaseConnectionSource connectionSource;
 
   /** Default constructor that uses System.getenv */
   public SchemaCrawlerContext() {
@@ -65,14 +67,31 @@ public final class SchemaCrawlerContext {
   }
 
   /**
-   * Builds the complete argument list from environment variables.
+   * Builds the connection source from environment variables. It is built once, and the same source
+   * is returned on every call, until it is closed.
    *
-   * @return List of command line arguments
+   * @return Connection source owned by this context
    */
-  public DatabaseConnectionSource buildConnectionSource() {
-    final DatabaseConnectionSource databaseConnectionSource =
-        EnvironmentalDatabaseConnectionSourceBuilder.builder(envAccessor).build();
-    return databaseConnectionSource;
+  public synchronized DatabaseConnectionSource buildConnectionSource() {
+    if (connectionSource == null) {
+      connectionSource = EnvironmentalDatabaseConnectionSourceBuilder.builder(envAccessor).build();
+    }
+    return connectionSource;
+  }
+
+  /** Closes the connection source built by this context, if any. */
+  @Override
+  public synchronized void close() {
+    if (connectionSource == null) {
+      return;
+    }
+    try {
+      connectionSource.close();
+    } catch (final Exception e) {
+      LOGGER.log(Level.WARNING, "Could not close the database connection source", e);
+    } finally {
+      connectionSource = null;
+    }
   }
 
   /**
@@ -137,7 +156,9 @@ public final class SchemaCrawlerContext {
       final Map<String, Object> configMap = mapper.convertValue(configNode, HashMap.class);
       return ConfigUtility.fromMap(configMap);
     } catch (final Exception e) {
-      LOGGER.log(Level.WARNING, "Could not load config <%s>" + additionalConfigString, e);
+      // Never log the value or the exception, since parse errors quote the value,
+      // which may hold secrets
+      LOGGER.log(Level.WARNING, "Could not parse the additional configuration");
       return ConfigUtility.newConfig();
     }
   }

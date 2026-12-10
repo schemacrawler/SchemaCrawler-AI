@@ -32,6 +32,9 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+import schemacrawler.ermodel.model.ERModel;
+import schemacrawler.importance.model.ImportanceModel;
+import schemacrawler.schema.Catalog;
 import schemacrawler.tools.ai.tools.FunctionCallback;
 import schemacrawler.tools.ai.tools.FunctionDefinition;
 import schemacrawler.tools.ai.tools.FunctionExecutor;
@@ -218,7 +221,8 @@ public class CallToolHandlerTest {
     when(definition.newExecutor()).thenReturn(executor);
 
     final FunctionCallback<NoParameters> functionCallback =
-        new FunctionCallback<>(definition, null, null, null);
+        new FunctionCallback<>(
+            definition, mock(Catalog.class), mock(ERModel.class), mock(ImportanceModel.class));
     final CallToolHandler handler = new CallToolHandler(functionCallback, identity);
 
     final CallToolResult result =

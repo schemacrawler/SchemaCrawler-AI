@@ -95,6 +95,8 @@ public class ResourceProviderTest {
 
   @Autowired private Catalog catalog;
 
+  @Autowired private ServerHealth serverHealth;
+
   private final Table table1 = new LightTable(schema, "BOOKS");
   private final Table table2 = new LightTable(new SchemaReference("PUBLIC", "OTHER"), "BOOKS");
 
@@ -207,6 +209,25 @@ public class ResourceProviderTest {
       return resourceProvider.getTableDetails("PUBLIC.BOOKS.BOOKS");
     } finally {
       ReflectionTestUtils.setField(resourceProvider, "importanceModel", null);
+    }
+  }
+
+  @Test
+  public void testResourcesFailInErrorState() {
+    when(serverHealth.isInErrorState()).thenReturn(true);
+    try {
+      final ExecutionRuntimeException tableException =
+          assertThrows(
+              ExecutionRuntimeException.class, () -> resourceProvider.getTableDetails("BOOKS"));
+      assertThat(tableException.getMessage(), is(ErrorStateCheck.ERROR_MESSAGE));
+
+      final ExecutionRuntimeException routineException =
+          assertThrows(
+              ExecutionRuntimeException.class,
+              () -> resourceProvider.getRoutineDetails("NEW_BOOK"));
+      assertThat(routineException.getMessage(), is(ErrorStateCheck.ERROR_MESSAGE));
+    } finally {
+      when(serverHealth.isInErrorState()).thenReturn(false);
     }
   }
 }

@@ -14,6 +14,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.Mockito.mock;
 
 import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;
 import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
@@ -30,10 +31,13 @@ import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import schemacrawler.ermodel.model.ERModel;
 import schemacrawler.importance.model.ImportanceModel;
 import schemacrawler.schema.Catalog;
+import schemacrawler.test.utility.crawl.LightCatalogUtility;
+import schemacrawler.tools.ai.mcpserver.ExcludeTools;
+import schemacrawler.tools.ai.mcpserver.McpServerTransportType;
 import schemacrawler.tools.ai.mcpserver.server.DatabaseConnectionService;
 import schemacrawler.tools.ai.mcpserver.server.DatabaseIdentity;
+import schemacrawler.tools.ai.mcpserver.server.ServerHealth;
 import schemacrawler.tools.ai.mcpserver.server.ToolHelper;
-import schemacrawler.tools.ai.mcpserver.utility.InErrorFactory;
 import schemacrawler.tools.ai.tools.FunctionDefinition;
 import schemacrawler.tools.ai.tools.FunctionExecutor;
 import schemacrawler.tools.ai.tools.FunctionReturn;
@@ -141,12 +145,37 @@ public class ToolHelperTest {
   static class MockConfig {
     @Bean
     Catalog catalog() {
-      return InErrorFactory.createErroredCatalog();
+      return LightCatalogUtility.lightCatalog();
     }
 
     @Bean
     DatabaseConnectionSource databaseConnectionSource() {
-      return InErrorFactory.createErroredConnectionSource();
+      return mock(DatabaseConnectionSource.class);
+    }
+
+    @Bean
+    boolean isInErrorState() {
+      return false;
+    }
+
+    @Bean
+    boolean isOffline() {
+      return false;
+    }
+
+    @Bean
+    McpServerTransportType mcpTransport() {
+      return McpServerTransportType.http;
+    }
+
+    @Bean
+    ExcludeTools excludeTools() {
+      return new ExcludeTools();
+    }
+
+    @Bean
+    ServerHealth serverHealth() {
+      return mock(ServerHealth.class);
     }
 
     @Bean
@@ -155,8 +184,13 @@ public class ToolHelperTest {
     }
 
     @Bean
+    ImportanceModel importanceModel() {
+      return mock(ImportanceModel.class);
+    }
+
+    @Bean
     ERModel erModel() {
-      return InErrorFactory.createErroredERModel();
+      return mock(ERModel.class);
     }
   }
 

@@ -9,12 +9,19 @@
 package schemacrawler.tools.ai.mcpserver.server;
 
 import static java.util.Objects.requireNonNull;
+import static schemacrawler.tools.ai.mcpserver.server.ErrorStateCheck.ERROR_MESSAGE;
 
 import io.modelcontextprotocol.json.McpJsonMapper;
 import io.modelcontextprotocol.json.jackson3.JacksonMcpJsonMapperSupplier;
 import io.modelcontextprotocol.server.McpServerFeatures;
+import io.modelcontextprotocol.server.McpSyncServerExchange;
+import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
+import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
+import io.modelcontextprotocol.spec.McpSchema.TextContent;
 import io.modelcontextprotocol.spec.McpSchema.Tool;
 import io.modelcontextprotocol.spec.McpSchema.ToolAnnotations;
+import java.util.List;
+import java.util.function.BiFunction;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,9 +40,24 @@ public class ToolHelper {
 
   private static final Logger LOGGER = Logger.getLogger(ToolHelper.class.getCanonicalName());
 
-  @Autowired private Catalog catalog;
-  @Autowired private ERModel erModel;
+  private static final BiFunction<McpSyncServerExchange, CallToolRequest, CallToolResult>
+      errorHandler =
+          (exchange, request) ->
+              CallToolResult.builder()
+                  .content(List.of(TextContent.builder(ERROR_MESSAGE).build()))
+                  .isError(true)
+                  .build();
+
+  @Autowired private ServerHealth serverHealth;
+
   @Autowired private DatabaseIdentity databaseIdentity;
+
+  // The catalog and ER model are not provided in the error state
+  @Autowired(required = false)
+  private Catalog catalog;
+
+  @Autowired(required = false)
+  private ERModel erModel;
 
   @Autowired(required = false)
   private ImportanceModel importanceModel;
@@ -45,6 +67,10 @@ public class ToolHelper {
           final FunctionDefinition<P> functionDefinition) {
 
     final Tool tool = toTool(functionDefinition);
+    if (serverHealth.isInErrorState()) {
+      return new McpServerFeatures.SyncToolSpecification(tool, errorHandler);
+    }
+
     final FunctionCallback<P> functionCallback =
         new FunctionCallback<>(functionDefinition, catalog, erModel, importanceModel);
     final CallToolHandler toolCallHandler = new CallToolHandler(functionCallback, databaseIdentity);
