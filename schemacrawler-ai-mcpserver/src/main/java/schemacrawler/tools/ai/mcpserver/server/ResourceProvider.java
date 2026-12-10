@@ -8,18 +8,24 @@
 
 package schemacrawler.tools.ai.mcpserver.server;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.Objects.requireNonNull;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 import static schemacrawler.tools.ai.mcpserver.server.ErrorStateCheck.failIfInErrorState;
 import static us.fatehi.utility.Utility.trimToEmpty;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import org.springframework.ai.mcp.annotation.McpArg;
 import org.springframework.ai.mcp.annotation.McpResource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.UriUtils;
 import schemacrawler.ermodel.model.ERModel;
 import schemacrawler.filter.CatalogSearcher;
 import schemacrawler.filter.NamedObjectFilter;
@@ -39,6 +45,24 @@ import schemacrawler.tools.ai.model.TableDocument;
 
 @Service
 public class ResourceProvider {
+
+  /**
+   * Gets the names to look for, for the value of a resource URI variable. The MCP library passes
+   * the variable as it appears in the URI, so a name that was percent-encoded, as in the URIs of
+   * {@link schemacrawler.utility.identity.ObjectId}, is decoded first. The name as given is kept as
+   * a fallback, for a name that really contains a percent sign.
+   */
+  private static Set<String> candidateNames(final String databaseObjectName) {
+    final Set<String> candidates = new LinkedHashSet<>();
+    final String literalName = trimToEmpty(databaseObjectName);
+    try {
+      candidates.add(UriUtils.decode(literalName, UTF_8));
+    } catch (final IllegalArgumentException e) {
+      // Not a valid percent-encoding, so only the literal name applies
+    }
+    candidates.add(literalName);
+    return candidates;
+  }
 
   /**
    * Matches a resource identifier exactly and literally against either an object's simple name or
@@ -88,9 +112,8 @@ public class ResourceProvider {
 
     failIfInErrorState(serverHealth);
 
-    final Collection<Routine> routines =
-        CatalogSearcher.search(catalog).findRoutines(exactNameOrFullNameFilter(routineName));
-    final Routine routine = lookupDatabaseObject(routineName, routines);
+    final Routine routine =
+        lookupDatabaseObject(routineName, CatalogSearcher.search(catalog)::findRoutines);
     final EnumSet<AdditionalRoutineDetails> allRoutineDetails =
         EnumSet.allOf(AdditionalRoutineDetails.class);
     final RoutineDocument document =
@@ -112,9 +135,8 @@ public class ResourceProvider {
 
     failIfInErrorState(serverHealth);
 
-    final Collection<Table> tables =
-        CatalogSearcher.search(catalog).findTables(exactNameOrFullNameFilter(tableName));
-    final Table table = lookupDatabaseObject(tableName, tables);
+    final Table table =
+        lookupDatabaseObject(tableName, CatalogSearcher.search(catalog)::findTables);
     final EnumSet<AdditionalTableDetails> allTableDetails =
         EnumSet.allOf(AdditionalTableDetails.class);
     final TableDocument document =
@@ -126,9 +148,18 @@ public class ResourceProvider {
   }
 
   private <DO extends DatabaseObject> DO lookupDatabaseObject(
-      final String databaseObjectName, final Collection<DO> databaseObjects) {
+      final String databaseObjectName,
+      final Function<NamedObjectFilter<NamedObject>, Collection<DO>> finder) {
 
-    requireNonNull(databaseObjects, "No database objects provided");
+    requireNonNull(finder, "No search provided");
+
+    Collection<DO> databaseObjects = Collections.emptyList();
+    for (final String candidateName : candidateNames(databaseObjectName)) {
+      databaseObjects = finder.apply(exactNameOrFullNameFilter(candidateName));
+      if (!databaseObjects.isEmpty()) {
+        break;
+      }
+    }
 
     if (databaseObjects.isEmpty()) {
       throw new ExecutionRuntimeException("<%s> not found".formatted(databaseObjectName));
@@ -139,7 +170,6 @@ public class ResourceProvider {
               .formatted(databaseObjectName));
     }
 
-    final DO databaseObject = databaseObjects.iterator().next();
-    return databaseObject;
+    return databaseObjects.iterator().next();
   }
 }
