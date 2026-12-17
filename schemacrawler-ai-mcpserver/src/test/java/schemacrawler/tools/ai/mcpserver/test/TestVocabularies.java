@@ -19,8 +19,8 @@ import schemacrawler.schema.Catalog;
 import schemacrawler.schema.Table;
 import schemacrawler.schemacrawler.SchemaReference;
 import schemacrawler.test.utility.crawl.LightTable;
-import schemacrawler.vocabulary.CatalogVocabularyAnalyzer;
 import schemacrawler.vocabulary.Vocabulary;
+import schemacrawler.vocabulary.VocabularyBuilder;
 
 /**
  * Creates vocabularies for tests by analyzing small hand-made catalogs, since a vocabulary cannot
@@ -97,7 +97,7 @@ public final class TestVocabularies {
    * @return Trusted vocabulary
    */
   public static Vocabulary trusted(final int wordCount) {
-    final Vocabulary vocabulary = CatalogVocabularyAnalyzer.analyze(catalog(wordCount, null, null));
+    final Vocabulary vocabulary = VocabularyBuilder.builder(catalog(wordCount, null, null)).build();
     assertThat("Vocabulary should be trusted", vocabulary.isTrusted(), is(true));
     assertThat(vocabulary.terms().size(), greaterThanOrEqualTo(wordCount));
     return vocabulary;
@@ -112,7 +112,7 @@ public final class TestVocabularies {
    * @return Trusted vocabulary with terms for the table
    */
   public static Vocabulary trustedWithTable(final SchemaReference schema, final String tableName) {
-    final Vocabulary vocabulary = CatalogVocabularyAnalyzer.analyze(catalog(12, schema, tableName));
+    final Vocabulary vocabulary = VocabularyBuilder.builder(catalog(12, schema, tableName)).build();
     assertThat("Vocabulary should be trusted", vocabulary.isTrusted(), is(true));
     return vocabulary;
   }
@@ -123,7 +123,7 @@ public final class TestVocabularies {
    * @return Untrusted vocabulary with terms
    */
   public static Vocabulary untrusted() {
-    final Vocabulary vocabulary = CatalogVocabularyAnalyzer.analyze(catalog(4, null, null));
+    final Vocabulary vocabulary = VocabularyBuilder.builder(catalog(4, null, null)).build();
     assertThat("Vocabulary should not be trusted", vocabulary.isTrusted(), is(false));
     assertThat(vocabulary.terms().size(), greaterThanOrEqualTo(4));
     return vocabulary;
@@ -139,7 +139,7 @@ public final class TestVocabularies {
    */
   public static Vocabulary untrustedWithTable(
       final SchemaReference schema, final String tableName) {
-    final Vocabulary vocabulary = CatalogVocabularyAnalyzer.analyze(catalog(4, schema, tableName));
+    final Vocabulary vocabulary = VocabularyBuilder.builder(catalog(4, schema, tableName)).build();
     assertThat("Vocabulary should not be trusted", vocabulary.isTrusted(), is(false));
     return vocabulary;
   }
