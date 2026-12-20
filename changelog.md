@@ -3,8 +3,8 @@
 SchemaCrawler AI release notes.
 
 
-<a name="v18.0.6-1"></a>
-## v18.0.6-1
+<a name="v18.1.0-1"></a>
+## v18.1.0-1
 
 - Remove the `SCHCRWLR_OFFLINE_DATABASE` setting; to use an offline catalog snapshot, set `SCHCRWLR_SERVER` to `offline` and `SCHCRWLR_DATABASE` to the snapshot path
 

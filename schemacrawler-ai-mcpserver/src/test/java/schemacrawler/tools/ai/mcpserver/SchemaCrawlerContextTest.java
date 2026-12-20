@@ -24,10 +24,8 @@ import java.sql.Connection;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
-import java.util.logging.Logger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -38,6 +36,8 @@ import schemacrawler.schemacrawler.SchemaCrawlerOptions;
 import schemacrawler.tools.ai.mcpserver.utility.DatabaseConnectionSourceUtility;
 import schemacrawler.tools.options.Config;
 import schemacrawler.tools.options.ConfigUtility;
+import us.fatehi.test.utility.extensions.CaptureLogs;
+import us.fatehi.test.utility.extensions.CapturedLogs;
 import us.fatehi.test.utility.extensions.WithSystemProperty;
 import us.fatehi.utility.datasource.DatabaseConnectionSource;
 
@@ -292,37 +292,21 @@ public class SchemaCrawlerContextTest {
 
   @Test
   @DisplayName("Should not log the additional configuration value when it cannot be parsed")
-  void shouldNotLogMalformedAdditionalConfig() {
+  @CaptureLogs
+  void shouldNotLogMalformedAdditionalConfig(final CapturedLogs logs) {
     final String secret = "{ \"password\": \"s3cr3t-value\" ";
     envAccessor.put("SCHCRWLR_ADDITIONAL_CONFIG", secret);
     context = new SchemaCrawlerContext(envAccessor);
 
+    final Config config = context.readAdditionalConfig();
+    assertThat(config.size(), is(0));
+
+    final CapturedLogs contextLogs = logs.forLogger(SchemaCrawlerContext.class);
     final List<LogRecord> records = new ArrayList<>();
-    final Handler handler =
-        new Handler() {
-          @Override
-          public void close() {}
-
-          @Override
-          public void flush() {}
-
-          @Override
-          public void publish(final LogRecord record) {
-            records.add(record);
-          }
-        };
-    final Logger logger = Logger.getLogger(SchemaCrawlerContext.class.getName());
-    logger.addHandler(handler);
-    try {
-      final Config config = context.readAdditionalConfig();
-      assertThat(config.size(), is(0));
-    } finally {
-      logger.removeHandler(handler);
-    }
-
+    contextLogs.forEach(records::add);
     assertThat(records.size(), is(1));
     assertThat(records.get(0).getLevel(), is(Level.WARNING));
-    final StringBuilder logText = new StringBuilder(records.get(0).getMessage());
+    final StringBuilder logText = new StringBuilder(contextLogs.messages().get(0));
     if (records.get(0).getThrown() != null) {
       logText.append(records.get(0).getThrown());
     }
