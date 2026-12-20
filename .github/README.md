@@ -3,7 +3,6 @@
 
 [![Build](https://github.com/schemacrawler/SchemaCrawler-AI/actions/workflows/build-with-dependencies.yml/badge.svg)](https://github.com/schemacrawler/SchemaCrawler-AI/actions/workflows/build-with-dependencies.yml)
 [![Docker Pulls](https://img.shields.io/docker/pulls/schemacrawler/schemacrawler-ai?color=FFDAB9)](https://hub.docker.com/r/schemacrawler/schemacrawler-ai/)
-[![Docker MCP Pulls](https://img.shields.io/docker/pulls/mcp/schemacrawler-ai?color=FFDAB9)](https://hub.docker.com/r/mcp/schemacrawler-ai/)
 ![GitHub Repo stars](https://img.shields.io/github/stars/schemacrawler/schemacrawler?style=social)
 
 # <img src="https://github.com/schemacrawler/SchemaCrawler-Usage/blob/98e442d9a957070d45e87109d5b32d7f17b62927/schemacrawler-website/src/site/resources/images/schemacrawler_logo.png?raw=true" height="100px" width="100px" valign="middle"/> SchemaCrawler AI

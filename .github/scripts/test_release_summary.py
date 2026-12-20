@@ -86,8 +86,7 @@ class ReleaseSummaryTest(unittest.TestCase):
 
     def generate_report(self, status, version, baseline_error=False):
         results = {
-            "test-docker": {"result": "success", "outputs": {"version": "18.1.0-1"}},
-            "test-mcp": {"result": status, "outputs": {"version": version}},
+            "test-docker": {"result": status, "outputs": {"version": version}},
         }
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "summary.md"
