@@ -11,7 +11,6 @@ LATEST_RELEASE_URL = "https://api.github.com/repos/schemacrawler/SchemaCrawler-A
 VERSION_PATTERN = r"\d+(?:\.\d+){2,}(?:[-+][0-9A-Za-z.-]+)?"
 IMAGES = {
     "test-docker": "schemacrawler/schemacrawler-ai:latest",
-    "test-mcp": "mcp/schemacrawler-ai:latest",
 }
 
 
