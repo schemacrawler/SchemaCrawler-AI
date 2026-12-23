@@ -19,7 +19,7 @@ mvn clean verify -Dverify
 | Module | Purpose |
 |--------|---------|
 | `schemacrawler-ai-core` | `FunctionDefinition` plugin system and 10 built-in database introspection functions |
-| `schemacrawler-ai-mcpserver` | Spring Boot MCP server that exposes functions as MCP tools, resources, and prompts |
+| `schemacrawler-ai-mcpserver` | Spring Boot MCP server that exposes functions as MCP tools and prompts |
 | `schemacrawler-ai-distrib` | Assembles the distribution lib/bin packages |
 | `schemacrawler-ai-verify` | Docker image verification tests — activated by `-Dverify` |
 
@@ -53,7 +53,6 @@ Built with **Spring Boot 4** and **Spring AI 2.0.0-M5** (`spring-ai-starter-mcp-
 | `McpServerContext` | Parses MCP transport type and tool exclusion list from env vars |
 | `SchemaCrawlerContext` | Builds database connection and SchemaCrawler options from env vars |
 | `ToolProvider` | Registers MCP tools via `@McpTool` annotations |
-| `ResourceProvider` | Exposes MCP resources (schema snapshots, etc.) |
 | `PromptProvider` | Provides MCP prompt templates |
 | `DatabaseConnectionService` | Manages JDBC connection lifecycle |
 

@@ -3,6 +3,12 @@
 SchemaCrawler AI release notes.
 
 
+<a name="v18.1.1-1"></a>
+## v18.1.1-1
+
+- Remove MCP resource and resource-template endpoints
+
+
 <a name="v18.1.0-1"></a>
 ## v18.1.0-1
 
