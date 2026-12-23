@@ -11,7 +11,7 @@ package schemacrawler.tools.ai.mcpserver.server;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.hasSize;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.hamcrest.Matchers.sameInstance;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -166,7 +166,7 @@ public class CallToolHandlerTest {
     final ArgumentCaptor<JsonNode> executed = ArgumentCaptor.forClass(JsonNode.class);
     verify(callback).toCallObject(described.capture());
     verify(callback).execute(executed.capture(), any(DatabaseConnectionSource.class));
-    assertSame(described.getValue(), executed.getValue());
+    assertThat(executed.getValue(), sameInstance(described.getValue()));
     assertThat(
         executed.getValue(),
         is(mapper.readTree("{\"nested\":{\"nullable\":null,\"empty\":\"\",\"array\":[null]}}")));

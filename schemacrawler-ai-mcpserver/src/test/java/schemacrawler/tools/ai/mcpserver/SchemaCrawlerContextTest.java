@@ -15,7 +15,6 @@ import static org.hamcrest.CoreMatchers.sameInstance;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.nio.file.Files;
@@ -70,7 +69,7 @@ public class SchemaCrawlerContextTest {
     context = new SchemaCrawlerContext(envAccessor);
 
     try (DatabaseConnectionSource connectionSource = context.buildConnectionSource()) {
-      assertTrue(DatabaseConnectionSourceUtility.isOffline(connectionSource));
+      assertThat(DatabaseConnectionSourceUtility.isOffline(connectionSource), is(true));
     }
   }
 
@@ -137,9 +136,10 @@ public class SchemaCrawlerContextTest {
       final Catalog catalog = context.loadCatalog();
 
       assertThat(catalog, notNullValue());
-      assertTrue(
+      assertThat(
           catalog.getTables().stream()
-              .anyMatch(table -> "CONTEXT_TEST_TABLE".equalsIgnoreCase(table.getName())));
+              .anyMatch(table -> "CONTEXT_TEST_TABLE".equalsIgnoreCase(table.getName())),
+          is(true));
     }
   }
 
