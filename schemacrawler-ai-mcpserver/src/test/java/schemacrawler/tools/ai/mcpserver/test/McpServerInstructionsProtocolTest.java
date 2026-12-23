@@ -15,6 +15,7 @@ import static org.hamcrest.CoreMatchers.startsWith;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.emptyString;
 import static org.hamcrest.Matchers.hasItems;
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -24,6 +25,7 @@ import io.modelcontextprotocol.client.transport.HttpClientStreamableHttpTranspor
 import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import io.modelcontextprotocol.spec.McpSchema.InitializeResult;
+import io.modelcontextprotocol.spec.McpSchema.Prompt;
 import io.modelcontextprotocol.spec.McpSchema.ReadResourceRequest;
 import io.modelcontextprotocol.spec.McpSchema.TextContent;
 import io.modelcontextprotocol.spec.McpSchema.Tool;
@@ -75,6 +77,17 @@ public class McpServerInstructionsProtocolTest {
         assertThat(result.instructions(), startsWith("# Database Server Description"));
         assertThat(result.instructions(), containsString("Start here"));
         assertThat(result.instructions(), containsString("`list_members_of_tables`"));
+        assertThat(client.listResources().resources(), hasSize(0));
+        assertThat(client.listResourceTemplates().resourceTemplates(), hasSize(0));
+        assertThat(
+            client.listPrompts().prompts().stream().map(Prompt::name).toList(),
+            hasItems("database-expert", "sql-query-assistant"));
+        assertThrows(
+            RuntimeException.class,
+            () ->
+                client.readResource(
+                    ReadResourceRequest.builder("urn:dbcatalog:v1:_:table:_/PUBLIC/BOOKS")
+                        .build()));
         assertThat(
             client.listTools().tools().stream()
                 .filter(tool -> "about_database".equals(tool.name()))
