@@ -86,7 +86,7 @@ public class McpServerInstructionsProtocolTest {
             RuntimeException.class,
             () ->
                 client.readResource(
-                    ReadResourceRequest.builder("urn:dbcatalog:v1:_:table:_/PUBLIC/BOOKS")
+                    ReadResourceRequest.builder("urn:dbcatalog:v0:*:table:*/PUBLIC/BOOKS")
                         .build()));
         assertThat(
             client.listTools().tools().stream()
