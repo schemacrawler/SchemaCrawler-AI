@@ -16,6 +16,13 @@
   <packaging>pom</packaging>
   <name>SchemaCrawler AI [Aggregator]</name>
 
+  <licenses>
+    <license>
+      <name>BUSL-1.1</name>
+      <url>https://mariadb.com/bsl11/</url>
+    </license>
+  </licenses>
+
   <dependencyManagement>
     <dependencies>
       <!-- SchemaCrawler library -->
