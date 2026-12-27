@@ -7,7 +7,7 @@
 # ========================================================================
 
 # Provided arguments
-ARG FROM_IMAGE=schemacrawler/schemacrawler:v18.1.0
+ARG FROM_IMAGE=schemacrawler/schemacrawler:v18.1.1
 
 # BUILDER stage - Build SchemaCrawler AI
 FROM maven:3.10-eclipse-temurin-25 AS builder
