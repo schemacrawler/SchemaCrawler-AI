@@ -163,7 +163,8 @@ public class ToolProvider {
             new StringFormat("Excluding tool <%s> since it was on the exclude list", functionName));
         continue;
       }
-      if (isOffline && functionDefinition.usesConnection()) {
+      // Lint uses a connection when it has one, but also works from an offline snapshot
+      if (isOffline && functionDefinition.usesConnection() && !"lint".equals(functionName)) {
         LOGGER.log(
             Level.WARNING,
             new StringFormat("Excluding tool <%s> since it uses a live connection", functionName));

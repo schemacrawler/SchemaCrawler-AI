@@ -12,6 +12,9 @@ import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasItems;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -260,6 +263,23 @@ public class ToolProviderTest {
             "table_sample",
             "table_importance",
             "table_path"));
+  }
+
+  @Test
+  @DisplayName("Without a database, lint and diagram are provided, but table sample is not")
+  public void testToolProviderOffline() {
+    ReflectionTestUtils.setField(toolProvider, "isOffline", true);
+    try {
+      final List<String> actualToolNames =
+          toolProvider.schemaCrawlerTools().stream()
+              .map(function -> function.tool().name())
+              .toList();
+      assertThat(actualToolNames, hasItems("lint", "diagram"));
+      assertThat(actualToolNames, not(hasItem("table_sample")));
+      assertThat(actualToolNames.size(), is(NUM_TOOLS - 1));
+    } finally {
+      ReflectionTestUtils.setField(toolProvider, "isOffline", false);
+    }
   }
 
   @Test
