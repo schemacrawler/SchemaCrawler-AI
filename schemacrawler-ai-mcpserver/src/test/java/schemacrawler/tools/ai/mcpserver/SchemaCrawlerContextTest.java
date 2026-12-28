@@ -32,9 +32,9 @@ import org.junit.jupiter.api.io.TempDir;
 import schemacrawler.schema.Catalog;
 import schemacrawler.schemacrawler.InfoLevel;
 import schemacrawler.schemacrawler.SchemaCrawlerOptions;
-import schemacrawler.tools.ai.mcpserver.utility.DatabaseConnectionSourceUtility;
 import schemacrawler.tools.options.Config;
 import schemacrawler.tools.options.ConfigUtility;
+import schemacrawler.tools.utility.DatabaseConnectorUtility;
 import us.fatehi.test.utility.extensions.CaptureLogs;
 import us.fatehi.test.utility.extensions.CapturedLogs;
 import us.fatehi.test.utility.extensions.WithSystemProperty;
@@ -69,7 +69,7 @@ public class SchemaCrawlerContextTest {
     context = new SchemaCrawlerContext(envAccessor);
 
     try (DatabaseConnectionSource connectionSource = context.buildConnectionSource()) {
-      assertThat(DatabaseConnectionSourceUtility.isOffline(connectionSource), is(true));
+      assertThat(DatabaseConnectorUtility.isOfflineConnection(connectionSource), is(true));
     }
   }
 
@@ -280,12 +280,12 @@ public class SchemaCrawlerContextTest {
     final DatabaseConnectionSource first = context.buildConnectionSource();
     final DatabaseConnectionSource second = context.buildConnectionSource();
     assertThat(second, sameInstance(first));
-    assertThat(DatabaseConnectionSourceUtility.canConnect(first), is(true));
+    assertThat(DatabaseConnectorUtility.canConnect(first), is(true));
 
     context.close();
 
     // A closed source cannot be used
-    assertThat(DatabaseConnectionSourceUtility.canConnect(first), is(false));
+    assertThat(DatabaseConnectorUtility.canConnect(first), is(false));
     // Closing again is harmless
     context.close();
   }
