@@ -18,7 +18,7 @@
   <name>SchemaCrawler AI - Docker Verification Tests</name>
 
   <properties>
-    <java.version>21</java.version>
+    <java.version>25</java.version>
     <skip.signing.artifacts>true</skip.signing.artifacts>
   </properties>
 

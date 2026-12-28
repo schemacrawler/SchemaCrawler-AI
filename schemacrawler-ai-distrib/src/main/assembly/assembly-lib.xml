@@ -25,7 +25,6 @@
       <useTransitiveFiltering>false</useTransitiveFiltering>
       <scope>runtime</scope>
       <includes>
-        <include>us.fatehi:schemacrawler-ai-core</include>
         <include>us.fatehi:schemacrawler-ai-mcpserver</include>
       </includes>
     </dependencySet>
@@ -45,6 +44,7 @@
         <exclude>com.azure:azure-core-test</exclude>
         <exclude>info.picocli:*</exclude>
         <exclude>javax.validation:*</exclude>
+        <exclude>jakarta.validation:*</exclude>
         <exclude>org.apache.ant:*</exclude>
         <exclude>org.junit.jupiter:*</exclude>
         <exclude>org.junit.platform:*</exclude>

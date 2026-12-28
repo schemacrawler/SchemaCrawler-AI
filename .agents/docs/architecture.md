@@ -4,12 +4,13 @@
 
 | Module | Purpose |
 |--------|---------|
-| `schemacrawler-ai-core` | `FunctionDefinition` plugin system and built-in introspection functions |
 | `schemacrawler-ai-mcpserver` | Spring Boot MCP server exposing functions as tools and prompts |
 | `schemacrawler-ai-distrib` | Distribution lib and bin packages |
 | `schemacrawler-ai-verify` | Docker image verification, run with `-Dverify` |
 
 ## Functions
+
+The `FunctionDefinition` plugin system and the built-in introspection functions are in the open-source `schemacrawler-ai-tools` module of the SchemaCrawler repository. The server depends on the released jar, with the version managed by `schemacrawler-library-bom`.
 
 Each AI-callable function is three classes in `schemacrawler.tools.ai.functions`: `{Name}FunctionDefinition` (metadata and JSON schema, creates the executor), `{Name}FunctionParameters` (input model) and `{Name}FunctionExecutor` (runs against a `Catalog`). The base class is `AbstractFunctionDefinition<P>`.
 
