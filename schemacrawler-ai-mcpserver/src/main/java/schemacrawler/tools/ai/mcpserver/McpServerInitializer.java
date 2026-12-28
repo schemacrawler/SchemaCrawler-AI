@@ -24,10 +24,10 @@ import schemacrawler.importance.model.implementation.ImportanceModelBuilder;
 import schemacrawler.schema.Catalog;
 import schemacrawler.schemacrawler.exceptions.ExecutionRuntimeException;
 import schemacrawler.tools.ai.mcpserver.server.DatabaseIdentity;
-import schemacrawler.tools.ai.mcpserver.utility.DatabaseConnectionSourceUtility;
 import schemacrawler.tools.ai.mcpserver.utility.DatabaseIdentityUtility;
 import schemacrawler.tools.ai.tools.FunctionDefinitionRegistry;
 import schemacrawler.tools.state.AbstractExecutionState;
+import schemacrawler.tools.utility.DatabaseConnectorUtility;
 import schemacrawler.tools.utility.SchemaCrawlerUtility;
 import schemacrawler.vocabulary.Vocabulary;
 import us.fatehi.utility.datasource.DatabaseConnectionSource;
@@ -67,8 +67,7 @@ public class McpServerInitializer extends AbstractExecutionState
       throw new ExecutionRuntimeException("Unknown MCP Server transport type");
     }
 
-    isInErrorState =
-        catalog == null || !DatabaseConnectionSourceUtility.canConnect(connectionSource);
+    isInErrorState = catalog == null || !DatabaseConnectorUtility.canConnect(connectionSource);
 
     if (!isInErrorState) {
       setCatalog(catalog);
@@ -120,7 +119,7 @@ public class McpServerInitializer extends AbstractExecutionState
       context.registerBean(
           "isOffline",
           Boolean.class,
-          () -> DatabaseConnectionSourceUtility.isOffline(connectionSource));
+          () -> DatabaseConnectorUtility.isOfflineConnection(connectionSource));
     }
 
     // Highest precedence, so that the generated MCP server instructions cannot be

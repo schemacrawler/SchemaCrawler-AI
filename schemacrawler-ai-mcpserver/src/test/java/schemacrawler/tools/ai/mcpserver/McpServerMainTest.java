@@ -15,9 +15,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ConfigurableApplicationContext;
 import schemacrawler.schema.Catalog;
-import schemacrawler.tools.ai.mcpserver.utility.DatabaseConnectionSourceUtility;
 import schemacrawler.tools.options.Config;
 import schemacrawler.tools.options.ConfigUtility;
+import schemacrawler.tools.utility.DatabaseConnectorUtility;
 import us.fatehi.utility.datasource.DatabaseConnectionSource;
 
 @DisplayName("MCP server start-up from the environment")
@@ -90,7 +90,7 @@ public class McpServerMainTest {
         () -> McpServerMain.startMcpServer(scContext, new McpServerContext(env)));
 
     assertThat(source.get(), is(notNullValue()));
-    assertThat(DatabaseConnectionSourceUtility.canConnect(source.get()), is(false));
+    assertThat(DatabaseConnectorUtility.canConnect(source.get()), is(false));
   }
 
   @Test
@@ -103,10 +103,10 @@ public class McpServerMainTest {
 
     final ConfigurableApplicationContext app =
         McpServerMain.startMcpServer(scContext, new McpServerContext(env));
-    assertThat(DatabaseConnectionSourceUtility.canConnect(source), is(true));
+    assertThat(DatabaseConnectorUtility.canConnect(source), is(true));
 
     app.close();
 
-    assertThat(DatabaseConnectionSourceUtility.canConnect(source), is(false));
+    assertThat(DatabaseConnectorUtility.canConnect(source), is(false));
   }
 }
