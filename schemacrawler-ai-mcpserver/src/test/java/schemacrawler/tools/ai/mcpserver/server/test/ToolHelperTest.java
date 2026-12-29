@@ -35,7 +35,6 @@ import schemacrawler.test.utility.crawl.LightCatalogUtility;
 import schemacrawler.tools.ai.mcpserver.ExcludeTools;
 import schemacrawler.tools.ai.mcpserver.McpServerTransportType;
 import schemacrawler.tools.ai.mcpserver.server.DatabaseConnectionService;
-import schemacrawler.tools.ai.mcpserver.server.DatabaseIdentity;
 import schemacrawler.tools.ai.mcpserver.server.ServerHealth;
 import schemacrawler.tools.ai.mcpserver.server.ToolHelper;
 import schemacrawler.tools.ai.tools.FunctionDefinition;
@@ -129,6 +128,11 @@ public class ToolHelperTest {
     }
 
     @Override
+    public boolean requiresConnection() {
+      return false;
+    }
+
+    @Override
     public JsonNode toJson() {
       final ObjectNode definitionNode = JsonUtility.mapper.createObjectNode();
       definitionNode.set("inputSchema", JsonUtility.mapper.createObjectNode());
@@ -176,11 +180,6 @@ public class ToolHelperTest {
     @Bean
     ServerHealth serverHealth() {
       return mock(ServerHealth.class);
-    }
-
-    @Bean
-    DatabaseIdentity databaseIdentity() {
-      return DatabaseIdentity.empty();
     }
 
     @Bean

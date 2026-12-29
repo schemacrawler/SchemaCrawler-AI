@@ -41,16 +41,11 @@ import schemacrawler.tools.ai.tools.FunctionExecutor;
 import schemacrawler.tools.ai.tools.FunctionReturn;
 import schemacrawler.tools.ai.tools.JsonFunctionReturn;
 import schemacrawler.tools.ai.tools.NoParameters;
-import schemacrawler.tools.ai.tools.NoResultsFunctionReturn;
 import schemacrawler.tools.ai.tools.TextFunctionReturn;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 import us.fatehi.utility.datasource.DatabaseConnectionSource;
-import us.fatehi.utility.jdbc.serverfingerprint.DatabaseServerFingerprint;
-import us.fatehi.utility.jdbc.serverfingerprint.FingerprintConfidence;
-import us.fatehi.utility.jdbc.serverfingerprint.HostClassification;
-import us.fatehi.utility.property.BaseProductVersion;
 import us.fatehi.utility.property.PropertyName;
 
 @TestInstance(Lifecycle.PER_CLASS)
@@ -66,20 +61,12 @@ public class CallToolHandlerTest {
     }
   }
 
-  private static final DatabaseIdentity IDENTITY =
-      new DatabaseIdentity(
-          "crm-prod",
-          "CRM system of record",
-          new BaseProductVersion("PostgreSQL", ""),
-          new DatabaseServerFingerprint(
-              "postgresql", HostClassification.INTERNAL, "a1b2c3", FingerprintConfidence.MEDIUM));
-
   @Test
   public void absentAndEmptyArgumentsUseEmptyObjects() {
     final FunctionCallback<NoParameters> callback = mock(FunctionCallback.class);
     when(callback.execute(any(JsonNode.class), any(DatabaseConnectionSource.class)))
         .thenReturn(new TextFunctionReturn("ok"));
-    final CallToolHandler handler = new CallToolHandler(callback, DatabaseIdentity.empty());
+    final CallToolHandler handler = new CallToolHandler(callback);
     final CallToolRequest absent = mock(CallToolRequest.class);
     when(absent.name()).thenReturn("test-tool");
     assertThat(handler.apply(null, absent).isError(), is(false));
@@ -95,56 +82,30 @@ public class CallToolHandlerTest {
   }
 
   @Test
-  public void exceptionResultWithIdentity() throws Exception {
+  public void jsonResultIsNotChanged() throws Exception {
+    final JsonFunctionReturn functionReturn = new JsonFunctionReturn("list", listNode());
+
+    final CallToolResult result = callTool(executorReturning(functionReturn));
+
+    assertThat(outputText(result), is(functionReturn.get()));
+    assertThat(metadataNode(result).has("database_server"), is(false));
+  }
+
+  @Test
+  public void textResultHasOnlyItsOwnMetadata() throws Exception {
+    final CallToolResult result = callTool(executorReturning(new TextFunctionReturn("ok")));
+
+    assertThat(outputText(result), is("ok"));
+    assertThat(metadataNode(result).has("database_server"), is(false));
+    assertThat(metadataNode(result).get("mime-type").asString(), is("text/plain"));
+  }
+
+  @Test
+  public void exceptionResultIsAnError() throws Exception {
     final FunctionExecutor<NoParameters> executor = mock(FunctionExecutor.class);
     when(executor.call()).thenThrow(new RuntimeException("Tool failed"));
 
-    final CallToolResult result = callTool(executor, IDENTITY);
-
-    assertThat(result.isError(), is(true));
-    assertThat(outputNode(result).has("database_server"), is(false));
-    assertIdentityBlock(metadataNode(result).get("database_server"));
-  }
-
-  @Test
-  public void fingerprintOnlyIdentityDoesNotAddEmptyHeader() throws Exception {
-    final DatabaseIdentity fingerprintOnly =
-        new DatabaseIdentity(
-            null,
-            null,
-            null,
-            new DatabaseServerFingerprint(
-                "postgresql", HostClassification.INTERNAL, "a1b2c3", FingerprintConfidence.MEDIUM));
-    final JsonFunctionReturn functionReturn = new JsonFunctionReturn("list", listNode());
-
-    final CallToolResult result = callTool(executorReturning(functionReturn), fingerprintOnly);
-
-    assertThat(outputText(result), is(functionReturn.get()));
-  }
-
-  @Test
-  public void jsonResultWithEmptyIdentity() throws Exception {
-    final JsonFunctionReturn functionReturn = new JsonFunctionReturn("list", listNode());
-
-    final CallToolResult result =
-        callTool(executorReturning(functionReturn), DatabaseIdentity.empty());
-
-    assertThat(outputText(result), is(functionReturn.get()));
-    assertThat(metadataNode(result).has("database_server"), is(false));
-  }
-
-  @Test
-  public void jsonResultWithIdentity() throws Exception {
-    final JsonFunctionReturn functionReturn = new JsonFunctionReturn("list", listNode());
-
-    final CallToolResult result = callTool(executorReturning(functionReturn), IDENTITY);
-
-    final JsonNode outputNode = outputNode(result);
-    assertThat(outputNode.properties().iterator().next().getKey(), is("database_server"));
-    assertIdentityBlock(outputNode.get("database_server"));
-    assertThat(outputNode.get("list"), is(functionReturn.getResult().get("list")));
-    assertThat(outputNode.size(), is(2));
-    assertThat(metadataNode(result).has("database_server"), is(false));
+    assertThat(callTool(executor).isError(), is(true));
   }
 
   @Test
@@ -157,7 +118,7 @@ public class CallToolHandlerTest {
     nested.put("empty", "");
     nested.put("array", Collections.singletonList(null));
     final Map<String, Object> arguments = Map.of("nested", nested);
-    final CallToolHandler handler = new CallToolHandler(callback, DatabaseIdentity.empty());
+    final CallToolHandler handler = new CallToolHandler(callback);
     final CallToolResult result =
         handler.apply(null, CallToolRequest.builder("test-tool").arguments(arguments).build());
     assertThat(result.isError(), is(false));
@@ -174,46 +135,7 @@ public class CallToolHandlerTest {
     assertThat(nested.get("empty"), is(""));
   }
 
-  @Test
-  public void noResultsWithIdentity() throws Exception {
-    final CallToolResult result =
-        callTool(executorReturning(new NoResultsFunctionReturn()), IDENTITY);
-
-    assertThat(outputText(result), is(new NoResultsFunctionReturn().get()));
-    assertIdentityBlock(metadataNode(result).get("database_server"));
-  }
-
-  @Test
-  public void textResultWithEmptyIdentity() throws Exception {
-    final CallToolResult result =
-        callTool(executorReturning(new TextFunctionReturn("ok")), DatabaseIdentity.empty());
-
-    assertThat(outputText(result), is("ok"));
-    assertThat(metadataNode(result).has("database_server"), is(false));
-    assertThat(metadataNode(result).get("mime-type").asString(), is("text/plain"));
-  }
-
-  @Test
-  public void textResultWithIdentity() throws Exception {
-    final CallToolResult result =
-        callTool(executorReturning(new TextFunctionReturn("ok")), IDENTITY);
-
-    assertThat(outputText(result), is("ok"));
-    assertIdentityBlock(metadataNode(result).get("database_server"));
-    assertThat(metadataNode(result).get("mime-type").asString(), is("text/plain"));
-  }
-
-  private void assertIdentityBlock(final JsonNode databaseNode) {
-    assertThat(databaseNode.get("alias").asString(), is("crm-prod"));
-    assertThat(databaseNode.get("database_product").asString(), is("PostgreSQL"));
-    assertThat(databaseNode.has("description"), is(false));
-    assertThat(databaseNode.has("fingerprint"), is(false));
-    assertThat(databaseNode.has("confidence"), is(false));
-    assertThat(databaseNode.has("host_classification"), is(false));
-  }
-
-  private CallToolResult callTool(
-      final FunctionExecutor<NoParameters> executor, final DatabaseIdentity identity) {
+  private CallToolResult callTool(final FunctionExecutor<NoParameters> executor) {
     final FunctionDefinition<NoParameters> definition = mock(FunctionDefinition.class);
     when(definition.getFunctionName()).thenReturn(new PropertyName("test-tool"));
     when(definition.getParametersClass()).thenReturn(NoParameters.class);
@@ -223,7 +145,7 @@ public class CallToolHandlerTest {
     final FunctionCallback<NoParameters> functionCallback =
         new FunctionCallback<>(
             definition, mock(Catalog.class), mock(ERModel.class), mock(ImportanceModel.class));
-    final CallToolHandler handler = new CallToolHandler(functionCallback, identity);
+    final CallToolHandler handler = new CallToolHandler(functionCallback);
 
     final CallToolResult result =
         handler.apply(
@@ -248,10 +170,6 @@ public class CallToolHandlerTest {
 
   private JsonNode metadataNode(final CallToolResult result) {
     return mapper.readTree(((TextContent) result.content().getLast()).text());
-  }
-
-  private JsonNode outputNode(final CallToolResult result) {
-    return mapper.readTree(outputText(result));
   }
 
   private String outputText(final CallToolResult result) {

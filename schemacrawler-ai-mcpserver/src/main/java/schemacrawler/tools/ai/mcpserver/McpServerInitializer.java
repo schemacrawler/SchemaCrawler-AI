@@ -9,6 +9,7 @@
 package schemacrawler.tools.ai.mcpserver;
 
 import static java.util.Objects.requireNonNull;
+import static us.fatehi.utility.Utility.trimToEmpty;
 
 import java.util.Collection;
 import java.util.function.Supplier;
@@ -23,8 +24,6 @@ import schemacrawler.importance.model.ImportanceModel;
 import schemacrawler.importance.model.implementation.ImportanceModelBuilder;
 import schemacrawler.schema.Catalog;
 import schemacrawler.schemacrawler.exceptions.ExecutionRuntimeException;
-import schemacrawler.tools.ai.mcpserver.server.DatabaseIdentity;
-import schemacrawler.tools.ai.mcpserver.utility.DatabaseIdentityUtility;
 import schemacrawler.tools.ai.tools.FunctionDefinitionRegistry;
 import schemacrawler.tools.state.AbstractExecutionState;
 import schemacrawler.tools.utility.DatabaseConnectorUtility;
@@ -41,7 +40,7 @@ public class McpServerInitializer extends AbstractExecutionState
   private final boolean isInErrorState;
   private final McpServerTransportType mcpTransport;
   private final ExcludeTools excludeTools;
-  private final DatabaseIdentity databaseIdentity;
+  private final String databaseDescription;
 
   /**
    * Prepares the MCP server. The server is in the error state, with no catalog data, if the catalog
@@ -51,7 +50,6 @@ public class McpServerInitializer extends AbstractExecutionState
    * @param connectionSource Connection source for tools that use a live connection
    * @param mcpTransport MCP server transport
    * @param excludeTools Names of tools to exclude
-   * @param databaseAlias Database alias set by the MCP server administrator, may be empty
    * @param databaseDescription Database description set by the administrator, may be empty
    */
   public McpServerInitializer(
@@ -59,7 +57,6 @@ public class McpServerInitializer extends AbstractExecutionState
       final DatabaseConnectionSource connectionSource,
       final McpServerTransportType mcpTransport,
       final Collection<String> excludeTools,
-      final String databaseAlias,
       final String databaseDescription) {
 
     this.mcpTransport = requireNonNull(mcpTransport, "No MCP Server transport provided");
@@ -75,9 +72,7 @@ public class McpServerInitializer extends AbstractExecutionState
       setConnectionSource(connectionSource);
     }
 
-    databaseIdentity =
-        DatabaseIdentityUtility.from(
-            databaseAlias, databaseDescription, isInErrorState ? null : catalog);
+    this.databaseDescription = trimToEmpty(databaseDescription);
 
     if (excludeTools == null) {
       this.excludeTools = new ExcludeTools();
@@ -95,7 +90,6 @@ public class McpServerInitializer extends AbstractExecutionState
 
     context.registerBean("mcpTransport", McpServerTransportType.class, () -> mcpTransport);
     context.registerBean("isInErrorState", Boolean.class, () -> isInErrorState);
-    context.registerBean("databaseIdentity", DatabaseIdentity.class, () -> databaseIdentity);
     context.registerBean(
         "functionDefinitionRegistry",
         FunctionDefinitionRegistry.class,
@@ -127,7 +121,7 @@ public class McpServerInitializer extends AbstractExecutionState
     context
         .getEnvironment()
         .getPropertySources()
-        .addFirst(new InstructionsPropertySource(isInErrorState, databaseIdentity, vocabulary));
+        .addFirst(new InstructionsPropertySource(isInErrorState, databaseDescription, vocabulary));
   }
 
   /**

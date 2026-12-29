@@ -18,8 +18,7 @@ import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Map;
 import org.springframework.core.env.MapPropertySource;
-import schemacrawler.tools.ai.mcpserver.server.DatabaseIdentity;
-import schemacrawler.tools.ai.mcpserver.utility.VocabularyTerms;
+import schemacrawler.tools.ai.utility.VocabularyTerms;
 import schemacrawler.vocabulary.TermUsage;
 import schemacrawler.vocabulary.Vocabulary;
 import us.fatehi.utility.ioresource.ClasspathInputResource;
@@ -28,45 +27,19 @@ public class InstructionsPropertySource extends MapPropertySource {
 
   private static final String INSTRUCTIONS_PROPERTY = "spring.ai.mcp.server.instructions";
 
-  private static String createDatabaseServerDescription(final DatabaseIdentity databaseIdentity) {
-    if (databaseIdentity == null || databaseIdentity.isEmpty()) {
+  private static String createDatabaseServerDescription(final String databaseDescription) {
+    if (isBlank(databaseDescription)) {
       return "";
     }
 
-    final StringBuilder description = new StringBuilder();
-    description.append(
-        """
-        # Database Server Description
+    return """
+    # Database Server Description
 
-        """);
-    if (!isBlank(databaseIdentity.alias())) {
-      description.append(
-          """
-          The SchemaCrawler AI MCP Server is connected to a database server that has
-          an alias of "%s", to distinguish itself from other instances of
-          SchemaCrawler AI MCP Server that may be connected to other database servers.
+    The description of this database server is:
+    %s
 
-          """
-              .formatted(databaseIdentity.alias()));
-    }
-    if (!isBlank(databaseIdentity.description())) {
-      description.append(
-          """
-          The description of this database server is:
-          %s
-
-          """
-              .formatted(databaseIdentity.description()));
-    }
-    description.append(
-        """
-
-        Use the `about_database` tool to learn more about the database engine, version
-        and settings.
-
-        """);
-
-    return description.toString();
+    """
+        .formatted(databaseDescription);
   }
 
   private static String createTermsSection(final Vocabulary vocabulary) {
@@ -90,9 +63,7 @@ public class InstructionsPropertySource extends MapPropertySource {
   }
 
   private static String instructions(
-      final boolean isInErrorState,
-      final DatabaseIdentity databaseIdentity,
-      final Vocabulary vocabulary) {
+      final boolean isInErrorState, final String databaseDescription, final Vocabulary vocabulary) {
     final String instructions;
     final String toolUsageGuide = toolUsageGuide();
     if (isInErrorState) {
@@ -104,7 +75,7 @@ public class InstructionsPropertySource extends MapPropertySource {
           are available.
           """;
     } else {
-      final String databaseServerDescription = createDatabaseServerDescription(databaseIdentity);
+      final String databaseServerDescription = createDatabaseServerDescription(databaseDescription);
       final String vocabularySection = createTermsSection(vocabulary);
       instructions = databaseServerDescription + toolUsageGuide + vocabularySection;
     }
@@ -121,11 +92,10 @@ public class InstructionsPropertySource extends MapPropertySource {
   }
 
   public InstructionsPropertySource(
-      final boolean isInErrorState,
-      final DatabaseIdentity databaseIdentity,
-      final Vocabulary vocabulary) {
+      final boolean isInErrorState, final String databaseDescription, final Vocabulary vocabulary) {
     super(
         "mcpServerInstructions",
-        Map.of(INSTRUCTIONS_PROPERTY, instructions(isInErrorState, databaseIdentity, vocabulary)));
+        Map.of(
+            INSTRUCTIONS_PROPERTY, instructions(isInErrorState, databaseDescription, vocabulary)));
   }
 }

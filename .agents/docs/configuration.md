@@ -9,8 +9,7 @@
 | `SCHCRWLR_DATABASE` | Database name |
 | `SCHCRWLR_DATABASE_USER` | Database user |
 | `SCHCRWLR_DATABASE_PASSWORD` | Database password |
-| `SCHCRWLR_DATABASE_ALIAS` | Stable name for this database server in MCP instructions and results |
-| `SCHCRWLR_DATABASE_DESCRIPTION` | Description included in MCP instructions and `about_database` |
+| `SCHCRWLR_DATABASE_DESCRIPTION` | Description included in MCP instructions |
 | `SCHCRWLR_MCP_SERVER_TRANSPORT` | `stdio` (default) or `http` |
 | `SCHCRWLR_EXCLUDE_TOOLS` | Comma-separated tool names not to register |
 | `SCHCRWLR_INFO_LEVEL` | Schema information level |

@@ -43,7 +43,6 @@ public final class SchemaCrawlerContext implements Closeable {
   private static final Logger LOGGER = Logger.getLogger(SchemaCrawlerContext.class.getName());
 
   private static final String ADDITIONAL_CONFIG = "SCHCRWLR_ADDITIONAL_CONFIG";
-  private static final String DATABASE_ALIAS = "SCHCRWLR_DATABASE_ALIAS";
   private static final String DATABASE_DESCRIPTION = "SCHCRWLR_DATABASE_DESCRIPTION";
   private static final String INFO_LEVEL = "SCHCRWLR_INFO_LEVEL";
 
@@ -92,15 +91,6 @@ public final class SchemaCrawlerContext implements Closeable {
     } finally {
       connectionSource = null;
     }
-  }
-
-  /**
-   * Database alias set by the MCP server administrator.
-   *
-   * @return Trimmed alias, or an empty string if not set
-   */
-  public String databaseAlias() {
-    return trimToEmpty(envAccessor.getStringValue(DATABASE_ALIAS, ""));
   }
 
   /**

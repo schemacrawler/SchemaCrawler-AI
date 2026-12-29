@@ -50,8 +50,6 @@ public class ToolHelper {
 
   @Autowired private ServerHealth serverHealth;
 
-  @Autowired private DatabaseIdentity databaseIdentity;
-
   // The catalog and ER model are not provided in the error state
   @Autowired(required = false)
   private Catalog catalog;
@@ -73,7 +71,7 @@ public class ToolHelper {
 
     final FunctionCallback<P> functionCallback =
         new FunctionCallback<>(functionDefinition, catalog, erModel, importanceModel);
-    final CallToolHandler toolCallHandler = new CallToolHandler(functionCallback, databaseIdentity);
+    final CallToolHandler toolCallHandler = new CallToolHandler(functionCallback);
 
     return new McpServerFeatures.SyncToolSpecification(tool, toolCallHandler);
   }

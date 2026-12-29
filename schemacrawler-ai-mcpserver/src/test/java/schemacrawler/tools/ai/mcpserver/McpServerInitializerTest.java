@@ -3,9 +3,7 @@ package schemacrawler.tools.ai.mcpserver;
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.instanceOf;
 import static org.hamcrest.CoreMatchers.is;
-import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.emptyString;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 
@@ -22,8 +20,6 @@ import schemacrawler.importance.model.ImportanceModel;
 import schemacrawler.schema.Catalog;
 import schemacrawler.schemacrawler.exceptions.ExecutionRuntimeException;
 import schemacrawler.test.utility.crawl.LightCatalogUtility;
-import schemacrawler.tools.ai.mcpserver.server.DatabaseIdentity;
-import schemacrawler.tools.ai.mcpserver.utility.DatabaseIdentityUtility;
 import schemacrawler.vocabulary.Vocabulary;
 import us.fatehi.test.utility.TestObjectUtility;
 import us.fatehi.utility.datasource.DatabaseConnectionSource;
@@ -45,69 +41,10 @@ public class McpServerInitializerTest {
   }
 
   @Test
-  public void testDatabaseIdentityInErrorState() {
-    // A mock connection source cannot connect, so the server is in an error state
-    final DatabaseConnectionSource connectionSource = mock(DatabaseConnectionSource.class);
-    final McpServerInitializer initializer =
-        new McpServerInitializer(
-            catalog,
-            connectionSource,
-            McpServerTransportType.stdio,
-            Collections.emptyList(),
-            "crm-prod",
-            "CRM system of record");
-
-    final DatabaseIdentity identity =
-        getContext(initializer).getBean("databaseIdentity", DatabaseIdentity.class);
-
-    assertThat(identity.alias().toString(), is("crm-prod"));
-    assertThat(identity.description(), is("CRM system of record"));
-    assertThat(identity.serverFingerprint().fingerprint(), is(""));
-    assertThat(identity.databaseProduct().getName(), is(""));
-  }
-
-  @Test
-  public void testDatabaseIdentityWithAliasAndDescription() {
-    final McpServerInitializer initializer =
-        new McpServerInitializer(
-            catalog,
-            connectionSource(),
-            McpServerTransportType.stdio,
-            Collections.emptyList(),
-            "crm-prod",
-            "CRM system of record");
-
-    final DatabaseIdentity identity =
-        getContext(initializer).getBean("databaseIdentity", DatabaseIdentity.class);
-
-    final DatabaseIdentity expected =
-        DatabaseIdentityUtility.from("crm-prod", "CRM system of record", catalog);
-    assertThat(identity, is(expected));
-  }
-
-  @Test
-  public void testDatabaseIdentityWithoutAlias() {
-    final McpServerInitializer initializer =
-        new McpServerInitializer(
-            catalog,
-            connectionSource(),
-            McpServerTransportType.stdio,
-            Collections.emptyList(),
-            "",
-            "");
-
-    final DatabaseIdentity identity =
-        getContext(initializer).getBean("databaseIdentity", DatabaseIdentity.class);
-
-    assertThat(identity.alias().toString(), is(not(emptyString())));
-    assertThat(identity.description(), is(""));
-  }
-
-  @Test
   public void testErrorInNonStdioTransport() {
     final McpServerInitializer initializer =
         new McpServerInitializer(
-            catalog, null, McpServerTransportType.http, Collections.emptyList(), "", "");
+            catalog, null, McpServerTransportType.http, Collections.emptyList(), "");
 
     final ApplicationContext context = getContext(initializer);
 
@@ -119,7 +56,7 @@ public class McpServerInitializerTest {
     // In stdio, it should not throw but set isInErrorState to true
     final McpServerInitializer initializer =
         new McpServerInitializer(
-            catalog, null, McpServerTransportType.stdio, Collections.emptyList(), "", "");
+            catalog, null, McpServerTransportType.stdio, Collections.emptyList(), "");
 
     final ApplicationContext context = getContext(initializer);
 
@@ -130,12 +67,7 @@ public class McpServerInitializerTest {
   public void testErrorStateRegistersNoCatalogData() {
     final McpServerInitializer initializer =
         new McpServerInitializer(
-            null,
-            connectionSource(),
-            McpServerTransportType.stdio,
-            Collections.emptyList(),
-            "",
-            "");
+            null, connectionSource(), McpServerTransportType.stdio, Collections.emptyList(), "");
 
     final ApplicationContext context = getContext(initializer);
 
@@ -147,7 +79,6 @@ public class McpServerInitializerTest {
     assertThat(context.containsBean("databaseConnectionSource"), is(false));
     assertThat(context.containsBean("connectionSource"), is(false));
     assertThat(context.getBean("mcpTransport"), is(McpServerTransportType.stdio));
-    assertThat(context.getBean("databaseIdentity"), instanceOf(DatabaseIdentity.class));
   }
 
   @Test
@@ -155,12 +86,7 @@ public class McpServerInitializerTest {
     final DatabaseConnectionSource connectionSource = mock(DatabaseConnectionSource.class);
     final McpServerInitializer initializer =
         new McpServerInitializer(
-            catalog,
-            connectionSource,
-            McpServerTransportType.stdio,
-            Collections.emptyList(),
-            "",
-            "");
+            catalog, connectionSource, McpServerTransportType.stdio, Collections.emptyList(), "");
 
     final GenericApplicationContext context = new GenericApplicationContext();
     context
@@ -182,12 +108,7 @@ public class McpServerInitializerTest {
     final DatabaseConnectionSource connectionSource = mock(DatabaseConnectionSource.class);
     final McpServerInitializer initializer =
         new McpServerInitializer(
-            catalog,
-            connectionSource,
-            McpServerTransportType.stdio,
-            Collections.emptyList(),
-            "",
-            "");
+            catalog, connectionSource, McpServerTransportType.stdio, Collections.emptyList(), "");
 
     final ApplicationContext context = getContext(initializer);
 
@@ -205,7 +126,6 @@ public class McpServerInitializerTest {
             connectionSource(),
             McpServerTransportType.stdio,
             Collections.emptyList(),
-            "",
             "CRM system of record");
 
     final ApplicationContext context = getContext(initializer);
@@ -221,12 +141,7 @@ public class McpServerInitializerTest {
   public void testMcpServerInitializerRegistersCatalogData() {
     final McpServerInitializer initializer =
         new McpServerInitializer(
-            catalog,
-            connectionSource(),
-            McpServerTransportType.stdio,
-            Collections.emptyList(),
-            "",
-            "");
+            catalog, connectionSource(), McpServerTransportType.stdio, Collections.emptyList(), "");
 
     final ApplicationContext context = getContext(initializer);
 
@@ -255,7 +170,6 @@ public class McpServerInitializerTest {
                 connectionSource,
                 McpServerTransportType.unknown,
                 Collections.emptyList(),
-                "",
                 ""));
   }
 
