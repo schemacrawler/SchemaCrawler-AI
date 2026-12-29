@@ -36,7 +36,6 @@ import schemacrawler.schema.Catalog;
 import schemacrawler.tools.ai.mcpserver.ExcludeTools;
 import schemacrawler.tools.ai.mcpserver.McpServerMain.McpServer;
 import schemacrawler.tools.ai.mcpserver.McpServerTransportType;
-import schemacrawler.tools.ai.mcpserver.server.DatabaseIdentity;
 import schemacrawler.tools.ai.mcpserver.server.ServerHealth;
 import schemacrawler.tools.ai.mcpserver.test.SchemaCrawlerMCPServerTest.MockConfig;
 import schemacrawler.tools.ai.tools.FunctionDefinitionRegistry;
@@ -68,11 +67,6 @@ public class SchemaCrawlerMCPServerTest {
     @Bean
     DatabaseConnectionSource databaseConnectionSource() {
       return mock(DatabaseConnectionSource.class);
-    }
-
-    @Bean
-    DatabaseIdentity databaseIdentity() {
-      return DatabaseIdentity.empty();
     }
 
     @Bean

@@ -34,8 +34,8 @@ import schemacrawler.test.utility.crawl.LightCatalogUtility;
 import schemacrawler.tools.ai.mcpserver.McpServerInitializer;
 import schemacrawler.tools.ai.mcpserver.McpServerMain.McpServer;
 import schemacrawler.tools.ai.mcpserver.McpServerTransportType;
-import schemacrawler.tools.ai.mcpserver.utility.VocabularyTerms;
 import schemacrawler.tools.ai.utility.JsonUtility;
+import schemacrawler.tools.ai.utility.VocabularyTerms;
 import schemacrawler.vocabulary.TermUsage;
 import schemacrawler.vocabulary.Vocabulary;
 import tools.jackson.databind.JsonNode;
@@ -57,7 +57,6 @@ public class McpServerVocabularyProtocolTest {
           DatabaseConnectionSources.fromConnection(TestObjectUtility.mockConnection()),
           McpServerTransportType.http,
           Collections.emptyList(),
-          "",
           "");
       this.vocabulary = vocabulary;
     }

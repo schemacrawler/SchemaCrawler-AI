@@ -24,10 +24,7 @@ import schemacrawler.loader.ermodel.summary.ERModelSummaryUtility;
 import schemacrawler.schema.Catalog;
 import schemacrawler.schemacrawler.Version;
 import schemacrawler.tools.ai.mcpserver.McpServerTransportType;
-import schemacrawler.tools.ai.mcpserver.server.DatabaseIdentity;
-import schemacrawler.tools.ai.utility.JsonUtility;
 import schemacrawler.tools.ai.utility.SchemaCrawlerAiVersion;
-import tools.jackson.databind.ObjectWriter;
 import us.fatehi.utility.UtilityMarker;
 import us.fatehi.utility.ioresource.ClasspathInputResource;
 import us.fatehi.utility.property.JvmArchitectureInfo;
@@ -49,23 +46,13 @@ public final class LoggingUtility {
       return;
     }
 
-    final DatabaseIdentity databaseIdentity =
-        beanFactory.getBean("databaseIdentity", DatabaseIdentity.class);
     final Catalog catalog = beanFactory.getBean("catalog", Catalog.class);
     final ERModel erModel = beanFactory.getBean("erModel", ERModel.class);
 
     try (final StringWriter stringWriter = new StringWriter();
         final PrintWriter writer = new PrintWriter(stringWriter)) {
 
-      final ObjectWriter jsonPrinter = JsonUtility.mapper.writerWithDefaultPrettyPrinter();
-
       writer.println("-".repeat(80));
-
-      if (databaseIdentity != null) {
-        writer.println(
-            "Database server:%n%s".formatted(jsonPrinter.writeValueAsString(databaseIdentity)));
-        writer.println();
-      }
 
       if (catalog != null) {
         writer.println("Catalog summary:%n%s".formatted(CatalogSummaryUtility.summarize(catalog)));

@@ -13,10 +13,8 @@ import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.CoreMatchers.startsWith;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.emptyString;
 import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.hasSize;
-import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.modelcontextprotocol.client.McpClient;
@@ -53,8 +51,7 @@ public class McpServerInstructionsProtocolTest {
             LightCatalogUtility.lightCatalog(),
             DatabaseConnectionSources.fromConnection(TestObjectUtility.mockConnection()),
             McpServerTransportType.http,
-            Collections.singletonList("about_database"),
-            "",
+            Collections.singletonList("table_sample"),
             "");
 
     try (final ConfigurableApplicationContext app =
@@ -74,7 +71,9 @@ public class McpServerInstructionsProtocolTest {
         final InitializeResult result = client.initialize();
 
         assertThat(result.serverInfo().name(), is("schemacrawler_ai_mcpserver"));
-        assertThat(result.instructions(), startsWith("# Database Server Description"));
+        assertThat(
+            result.instructions(),
+            startsWith("# Tools Usage Guide for SchemaCrawler AI MCP Server"));
         assertThat(result.instructions(), containsString("Start here"));
         assertThat(result.instructions(), containsString("`list_members_of_tables`"));
         assertThat(client.listResources().resources(), hasSize(0));
@@ -103,8 +102,8 @@ public class McpServerInstructionsProtocolTest {
         final JsonNode response =
             JsonUtility.mapper.readTree(((TextContent) aboutDatabase.content().getFirst()).text());
         final JsonNode databaseServer = response.get("database_server");
-        assertThat(databaseServer.get("alias").toString(), is(not(emptyString())));
-        assertThat(databaseServer.get("description"), is(nullValue()));
+        assertThat(databaseServer.has("alias"), is(false));
+        assertThat(databaseServer.has("description"), is(false));
         assertThat(response.has("database-server"), is(false));
         assertThat(databaseServer.has("database_product"), is(true));
         assertThat(response.has("server_info"), is(true));
@@ -118,7 +117,7 @@ public class McpServerInstructionsProtocolTest {
   public void errorStateFailsEarly() {
     final McpServerInitializer initializer =
         new McpServerInitializer(
-            null, null, McpServerTransportType.http, Collections.emptyList(), "", "");
+            null, null, McpServerTransportType.http, Collections.emptyList(), "");
 
     try (final ConfigurableApplicationContext app =
         new SpringApplicationBuilder(McpServer.class)

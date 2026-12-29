@@ -64,7 +64,7 @@ public class McpServerMain {
         new SpringApplicationBuilder(McpServer.class)
             .initializers(
                 new McpServerInitializer(
-                    catalog, databaseConnectionSource, mcpTransport, excludeTools, "", ""))
+                    catalog, databaseConnectionSource, mcpTransport, excludeTools, ""))
             .profiles(mcpTransport.name())
             .run();
 
@@ -117,7 +117,6 @@ public class McpServerMain {
               connectionSource,
               mcpTransport,
               context.excludeTools(),
-              scContext.databaseAlias(),
               scContext.databaseDescription());
 
       final ConfigurableApplicationContext app =

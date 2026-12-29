@@ -21,7 +21,6 @@ import io.modelcontextprotocol.spec.McpSchema.TextContent;
 import java.util.Collections;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
-import schemacrawler.tools.ai.mcpserver.server.DatabaseIdentity;
 import schemacrawler.tools.ai.mcpserver.server.ErrorStateCheck;
 import schemacrawler.tools.ai.mcpserver.server.ServerHealth;
 import schemacrawler.tools.ai.mcpserver.server.ToolHelper;
@@ -36,7 +35,6 @@ public class ToolHelperErrorStateTest {
     when(serverHealth.isInErrorState()).thenReturn(true);
     final ToolHelper toolHelper = new ToolHelper();
     ReflectionTestUtils.setField(toolHelper, "serverHealth", serverHealth);
-    ReflectionTestUtils.setField(toolHelper, "databaseIdentity", DatabaseIdentity.empty());
 
     final SyncToolSpecification specification =
         toolHelper.toSyncToolSpecification(new TrivialFunctionDefinition());

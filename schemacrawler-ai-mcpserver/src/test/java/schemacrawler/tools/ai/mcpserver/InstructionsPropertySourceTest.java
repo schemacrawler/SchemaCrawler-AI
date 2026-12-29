@@ -15,9 +15,8 @@ import static org.hamcrest.MatcherAssert.assertThat;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import schemacrawler.tools.ai.mcpserver.server.DatabaseIdentity;
 import schemacrawler.tools.ai.mcpserver.test.TestVocabularies;
-import schemacrawler.tools.ai.mcpserver.utility.VocabularyTerms;
+import schemacrawler.tools.ai.utility.VocabularyTerms;
 import schemacrawler.vocabulary.Vocabulary;
 import schemacrawler.vocabulary.VocabularyTerm;
 
@@ -28,8 +27,7 @@ public class InstructionsPropertySourceTest {
 
   private static String instructions(final boolean inError, final Vocabulary vocabulary) {
     return (String)
-        new InstructionsPropertySource(inError, DatabaseIdentity.empty(), vocabulary)
-            .getProperty(INSTRUCTIONS_PROPERTY);
+        new InstructionsPropertySource(inError, "", vocabulary).getProperty(INSTRUCTIONS_PROPERTY);
   }
 
   private static String termText(final VocabularyTerm term) {
