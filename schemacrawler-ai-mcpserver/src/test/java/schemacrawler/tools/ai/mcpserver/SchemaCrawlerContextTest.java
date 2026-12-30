@@ -150,7 +150,6 @@ public class SchemaCrawlerContextTest {
         """
         {
           "transport": "http",
-          "exclude-tools": "tool1,tool2",
           "custom-key": "custom-value"
         }\
         """;
@@ -159,7 +158,6 @@ public class SchemaCrawlerContextTest {
 
     final schemacrawler.tools.options.Config config = context.readAdditionalConfig();
     assertThat(config.getStringValue("transport", ""), is("http"));
-    assertThat(config.getStringValue("exclude-tools", ""), is("tool1,tool2"));
     assertThat(config.getStringValue("custom-key", ""), is("custom-value"));
   }
 

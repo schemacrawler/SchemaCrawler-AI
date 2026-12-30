@@ -20,7 +20,6 @@ import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import io.modelcontextprotocol.spec.McpSchema.TextContent;
 import java.time.Duration;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -56,7 +55,6 @@ public class McpServerVocabularyProtocolTest {
           LightCatalogUtility.lightCatalog(),
           DatabaseConnectionSources.fromConnection(TestObjectUtility.mockConnection()),
           McpServerTransportType.http,
-          Collections.emptyList(),
           "");
       this.vocabulary = vocabulary;
     }

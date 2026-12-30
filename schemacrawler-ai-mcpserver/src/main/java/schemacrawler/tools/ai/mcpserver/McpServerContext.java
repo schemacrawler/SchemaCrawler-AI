@@ -11,21 +11,16 @@ package schemacrawler.tools.ai.mcpserver;
 import static java.util.Objects.requireNonNull;
 import static us.fatehi.utility.Utility.isBlank;
 
-import java.util.Collection;
-import java.util.Set;
-import us.fatehi.utility.CollectionsUtility;
 import us.fatehi.utility.readconfig.EnvironmentVariableConfig;
 import us.fatehi.utility.readconfig.ReadConfig;
 
 /** Inner class that handles the MCP server setup. */
 public final class McpServerContext {
 
-  private static final String EXCLUDE_TOOLS = "SCHCRWLR_EXCLUDE_TOOLS";
   private static final String MCP_SERVER_TRANSPORT = "SCHCRWLR_MCP_SERVER_TRANSPORT";
 
   private final ReadConfig envMap;
   private final McpServerTransportType transport;
-  private final Collection<String> excludeTools;
 
   /** Default constructor that uses System.getenv */
   public McpServerContext() {
@@ -40,19 +35,10 @@ public final class McpServerContext {
   public McpServerContext(final ReadConfig envMap) {
     this.envMap = requireNonNull(envMap, "No environment accessor provided");
     transport = readTransport();
-    excludeTools = readExcludeTools();
-  }
-
-  public Collection<String> excludeTools() {
-    return excludeTools;
   }
 
   public McpServerTransportType mcpTransport() {
     return transport;
-  }
-
-  Collection<String> readExcludeTools() {
-    return Set.of(CollectionsUtility.splitList(envMap.getStringValue(EXCLUDE_TOOLS, "")));
   }
 
   /**

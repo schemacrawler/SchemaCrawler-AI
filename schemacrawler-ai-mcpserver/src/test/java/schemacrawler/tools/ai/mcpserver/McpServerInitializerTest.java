@@ -7,7 +7,6 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 
-import java.util.Collections;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,8 +42,7 @@ public class McpServerInitializerTest {
   @Test
   public void testErrorInNonStdioTransport() {
     final McpServerInitializer initializer =
-        new McpServerInitializer(
-            catalog, null, McpServerTransportType.http, Collections.emptyList(), "");
+        new McpServerInitializer(catalog, null, McpServerTransportType.http, "");
 
     final ApplicationContext context = getContext(initializer);
 
@@ -55,8 +53,7 @@ public class McpServerInitializerTest {
   public void testErrorInStdioTransport() {
     // In stdio, it should not throw but set isInErrorState to true
     final McpServerInitializer initializer =
-        new McpServerInitializer(
-            catalog, null, McpServerTransportType.stdio, Collections.emptyList(), "");
+        new McpServerInitializer(catalog, null, McpServerTransportType.stdio, "");
 
     final ApplicationContext context = getContext(initializer);
 
@@ -66,8 +63,7 @@ public class McpServerInitializerTest {
   @Test
   public void testErrorStateRegistersNoCatalogData() {
     final McpServerInitializer initializer =
-        new McpServerInitializer(
-            null, connectionSource(), McpServerTransportType.stdio, Collections.emptyList(), "");
+        new McpServerInitializer(null, connectionSource(), McpServerTransportType.stdio, "");
 
     final ApplicationContext context = getContext(initializer);
 
@@ -85,8 +81,7 @@ public class McpServerInitializerTest {
   public void testInstructionsCannotBeOverridden() {
     final DatabaseConnectionSource connectionSource = mock(DatabaseConnectionSource.class);
     final McpServerInitializer initializer =
-        new McpServerInitializer(
-            catalog, connectionSource, McpServerTransportType.stdio, Collections.emptyList(), "");
+        new McpServerInitializer(catalog, connectionSource, McpServerTransportType.stdio, "");
 
     final GenericApplicationContext context = new GenericApplicationContext();
     context
@@ -107,8 +102,7 @@ public class McpServerInitializerTest {
   public void testInstructionsInErrorState() {
     final DatabaseConnectionSource connectionSource = mock(DatabaseConnectionSource.class);
     final McpServerInitializer initializer =
-        new McpServerInitializer(
-            catalog, connectionSource, McpServerTransportType.stdio, Collections.emptyList(), "");
+        new McpServerInitializer(catalog, connectionSource, McpServerTransportType.stdio, "");
 
     final ApplicationContext context = getContext(initializer);
 
@@ -122,11 +116,7 @@ public class McpServerInitializerTest {
   public void testInstructionsWithDescription() {
     final McpServerInitializer initializer =
         new McpServerInitializer(
-            catalog,
-            connectionSource(),
-            McpServerTransportType.stdio,
-            Collections.emptyList(),
-            "CRM system of record");
+            catalog, connectionSource(), McpServerTransportType.stdio, "CRM system of record");
 
     final ApplicationContext context = getContext(initializer);
 
@@ -140,8 +130,7 @@ public class McpServerInitializerTest {
   @Test
   public void testMcpServerInitializerRegistersCatalogData() {
     final McpServerInitializer initializer =
-        new McpServerInitializer(
-            catalog, connectionSource(), McpServerTransportType.stdio, Collections.emptyList(), "");
+        new McpServerInitializer(catalog, connectionSource(), McpServerTransportType.stdio, "");
 
     final ApplicationContext context = getContext(initializer);
 
@@ -166,11 +155,7 @@ public class McpServerInitializerTest {
         ExecutionRuntimeException.class,
         () ->
             new McpServerInitializer(
-                catalog,
-                connectionSource,
-                McpServerTransportType.unknown,
-                Collections.emptyList(),
-                ""));
+                catalog, connectionSource, McpServerTransportType.unknown, ""));
   }
 
   private DatabaseConnectionSource connectionSource() {

@@ -11,7 +11,6 @@ package schemacrawler.tools.ai.mcpserver;
 import static java.util.Objects.requireNonNull;
 import static us.fatehi.utility.Utility.trimToEmpty;
 
-import java.util.Collection;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -39,7 +38,6 @@ public class McpServerInitializer extends AbstractExecutionState
 
   private final boolean isInErrorState;
   private final McpServerTransportType mcpTransport;
-  private final ExcludeTools excludeTools;
   private final String databaseDescription;
 
   /**
@@ -49,14 +47,12 @@ public class McpServerInitializer extends AbstractExecutionState
    * @param catalog Loaded catalog, or null if it could not be loaded
    * @param connectionSource Connection source for tools that use a live connection
    * @param mcpTransport MCP server transport
-   * @param excludeTools Names of tools to exclude
    * @param databaseDescription Database description set by the administrator, may be empty
    */
   public McpServerInitializer(
       final Catalog catalog,
       final DatabaseConnectionSource connectionSource,
       final McpServerTransportType mcpTransport,
-      final Collection<String> excludeTools,
       final String databaseDescription) {
 
     this.mcpTransport = requireNonNull(mcpTransport, "No MCP Server transport provided");
@@ -73,12 +69,6 @@ public class McpServerInitializer extends AbstractExecutionState
     }
 
     this.databaseDescription = trimToEmpty(databaseDescription);
-
-    if (excludeTools == null) {
-      this.excludeTools = new ExcludeTools();
-    } else {
-      this.excludeTools = new ExcludeTools(excludeTools);
-    }
   }
 
   @Override
@@ -95,7 +85,6 @@ public class McpServerInitializer extends AbstractExecutionState
         FunctionDefinitionRegistry.class,
         (@Nullable Supplier<FunctionDefinitionRegistry>)
             FunctionDefinitionRegistry::getFunctionDefinitionRegistry);
-    context.registerBean("excludeTools", ExcludeTools.class, () -> excludeTools);
 
     // No catalog data is registered in the error state, so that requests fail early
     if (isInErrorState) {

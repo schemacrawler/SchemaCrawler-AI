@@ -16,7 +16,6 @@ import java.util.HashMap;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-import schemacrawler.tools.ai.mcpserver.ExcludeTools;
 import schemacrawler.tools.ai.mcpserver.McpServerTransportType;
 import schemacrawler.tools.ai.utility.SchemaCrawlerAiVersion;
 import us.fatehi.utility.property.ProductVersion;
@@ -29,7 +28,6 @@ public class ServerHealth {
   @Autowired private boolean isInErrorState;
   @Autowired private boolean isOffline;
   @Autowired private McpServerTransportType mcpTransport;
-  @Autowired private ExcludeTools excludeTools;
 
   public Map<String, Object> currentState() {
     final Map<String, Object> currentState = new HashMap<>();
@@ -39,7 +37,6 @@ public class ServerHealth {
     currentState.put("is-offline", isOffline);
     currentState.put("server-uptime", String.valueOf(getServerUptime()));
     currentState.put("transport", mcpTransport.name());
-    currentState.put("exclude-tools", excludeTools.excludeTools());
     return currentState;
   }
 
