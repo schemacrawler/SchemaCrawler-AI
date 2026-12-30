@@ -106,6 +106,8 @@ public class ScaitoolsMatchesMcpServerTest {
     final Config env = ConfigUtility.newConfig();
     env.put("SCHCRWLR_SERVER", "offline");
     env.put("SCHCRWLR_DATABASE", snapshotFile.toString());
+    // scaitools always loads everything the snapshot holds
+    env.put("SCHCRWLR_INFO_LEVEL", "maximum");
     env.put("SCHCRWLR_MCP_SERVER_TRANSPORT", "http");
 
     try (final ConfigurableApplicationContext app =
