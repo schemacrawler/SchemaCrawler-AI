@@ -8,6 +8,7 @@
 
 package schemacrawler.tools.ai.mcpserver;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
@@ -22,8 +23,10 @@ import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import io.modelcontextprotocol.spec.McpSchema.TextContent;
 import io.modelcontextprotocol.spec.McpSchema.Tool;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.io.PrintStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.file.Files;
@@ -42,12 +45,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.context.ConfigurableApplicationContext;
 import schemacrawler.test.utility.WithTestDatabase;
-import schemacrawler.tools.ai.cli.ScaitoolsCommand;
+import schemacrawler.tools.ai.cli.ScaitoolsCommandLine;
 import schemacrawler.tools.options.Config;
 import schemacrawler.tools.options.ConfigUtility;
 import schemacrawler.utility.SerializedCatalogUtility;
 import tools.jackson.databind.JsonNode;
-import us.fatehi.utility.readconfig.EnvironmentVariableConfig;
 
 @DisplayName("scaitools gives the same results as the MCP server")
 @WithTestDatabase
@@ -154,21 +156,23 @@ public class ScaitoolsMatchesMcpServerTest {
   }
 
   private String scaitools(final String... args) throws IOException {
-    final StringWriter out = new StringWriter();
+    final PrintStream systemOut = System.out;
+    final ByteArrayOutputStream out = new ByteArrayOutputStream();
     final StringWriter err = new StringWriter();
-    final int exitCode =
-        ScaitoolsCommand.execute(
-            new PrintWriter(out),
-            new PrintWriter(err),
-            (EnvironmentVariableConfig) System::getenv,
-            args);
+    final int exitCode;
+    try {
+      System.setOut(new PrintStream(out, true, UTF_8));
+      exitCode = new ScaitoolsCommandLine(new PrintWriter(err)).execute(args);
+    } finally {
+      System.setOut(systemOut);
+    }
     assertThat(err.toString(), exitCode, is(0));
-    return out.toString();
+    return out.toString(UTF_8);
   }
 
   private List<String> scaitoolsToolNames() throws IOException {
     final List<String> names = new ArrayList<>();
-    for (final JsonNode tool : mapper.readTree(scaitools())) {
+    for (final JsonNode tool : mapper.readTree(scaitools("--list-tools")).path("tools")) {
       names.add(tool.path("name").asString());
     }
     return names;

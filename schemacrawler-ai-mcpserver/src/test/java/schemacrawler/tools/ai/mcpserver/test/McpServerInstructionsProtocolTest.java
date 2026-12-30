@@ -51,7 +51,6 @@ public class McpServerInstructionsProtocolTest {
             LightCatalogUtility.lightCatalog(),
             DatabaseConnectionSources.fromConnection(TestObjectUtility.mockConnection()),
             McpServerTransportType.http,
-            Collections.singletonList("table_sample"),
             "");
 
     try (final ConfigurableApplicationContext app =
@@ -116,8 +115,7 @@ public class McpServerInstructionsProtocolTest {
   @Test
   public void errorStateFailsEarly() {
     final McpServerInitializer initializer =
-        new McpServerInitializer(
-            null, null, McpServerTransportType.http, Collections.emptyList(), "");
+        new McpServerInitializer(null, null, McpServerTransportType.http, "");
 
     try (final ConfigurableApplicationContext app =
         new SpringApplicationBuilder(McpServer.class)

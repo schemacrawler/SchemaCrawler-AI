@@ -16,7 +16,6 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 
 import java.time.Duration;
-import java.util.Collections;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,7 +26,6 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
-import schemacrawler.tools.ai.mcpserver.ExcludeTools;
 import schemacrawler.tools.ai.mcpserver.McpServerTransportType;
 import schemacrawler.tools.ai.mcpserver.server.ServerHealth;
 import schemacrawler.tools.ai.utility.SchemaCrawlerAiVersion;
@@ -44,11 +42,6 @@ public class ServerHealthTest {
 
   @TestConfiguration
   static class MockConfig {
-    @Bean
-    ExcludeTools excludeTools() {
-      return new ExcludeTools();
-    }
-
     @Bean
     boolean isInErrorState() {
       return false;
@@ -75,18 +68,11 @@ public class ServerHealthTest {
     assertThat(state, is(notNullValue()));
     assertThat(
         state.keySet(),
-        hasItems(
-            "_server",
-            "current-timestamp",
-            "in-error-state",
-            "server-uptime",
-            "transport",
-            "exclude-tools"));
+        hasItems("_server", "current-timestamp", "in-error-state", "server-uptime", "transport"));
 
     assertThat(state.get("_server"), is(SchemaCrawlerAiVersion.version().toString()));
     assertThat(state.get("in-error-state"), is(false));
     assertThat(state.get("transport"), is("http"));
-    assertThat(state.get("exclude-tools"), is(Collections.emptySet()));
 
     // server-uptime should be a valid ISO-8601 duration (e.g., PT123S)
     final String uptimeStr = String.valueOf(state.get("server-uptime"));

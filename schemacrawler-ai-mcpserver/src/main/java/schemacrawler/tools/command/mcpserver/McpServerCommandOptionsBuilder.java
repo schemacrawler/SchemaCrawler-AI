@@ -10,14 +10,9 @@ package schemacrawler.tools.command.mcpserver;
 
 import static schemacrawler.tools.ai.mcpserver.McpServerTransportType.unknown;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.Set;
 import schemacrawler.tools.ai.mcpserver.McpServerTransportType;
 import schemacrawler.tools.options.Config;
 import schemacrawler.tools.options.ConfigOptionsBuilder;
-import us.fatehi.utility.CollectionsUtility;
 import us.fatehi.utility.OptionsBuilder;
 
 public final class McpServerCommandOptionsBuilder
@@ -29,21 +24,17 @@ public final class McpServerCommandOptionsBuilder
   }
 
   private McpServerTransportType mcpTransport;
-  private Collection<String> excludeTools;
 
   private McpServerCommandOptionsBuilder() {
     // MCP Server transport needs to be explicitly specified,
     // so default to known
     mcpTransport = unknown;
-    excludeTools = Collections.emptySet();
   }
 
   @Override
   public McpServerCommandOptionsBuilder fromConfig(final Config config) {
     if (config != null) {
       mcpTransport = config.getEnumValue("transport", unknown);
-      excludeTools =
-          Set.of(CollectionsUtility.splitList(config.getStringValue("exclude-tools", "")));
     }
 
     return this;
@@ -53,7 +44,6 @@ public final class McpServerCommandOptionsBuilder
   public McpServerCommandOptionsBuilder fromOptions(final McpServerCommandOptions options) {
     if (options != null) {
       mcpTransport = options.mcpTransport();
-      excludeTools = options.excludeTools();
     }
     return this;
   }
@@ -65,16 +55,7 @@ public final class McpServerCommandOptionsBuilder
 
   @Override
   public McpServerCommandOptions toOptions() {
-    return new McpServerCommandOptions(mcpTransport, excludeTools);
-  }
-
-  public McpServerCommandOptionsBuilder withExcludeTools(final Collection<String> excludeTools) {
-    if (excludeTools == null) {
-      this.excludeTools = Collections.emptySet();
-    } else {
-      this.excludeTools = new HashSet<>(excludeTools);
-    }
-    return this;
+    return new McpServerCommandOptions(mcpTransport);
   }
 
   public McpServerCommandOptionsBuilder withMcpTransport(

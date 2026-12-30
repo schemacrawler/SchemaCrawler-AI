@@ -22,7 +22,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Service;
 import schemacrawler.schemacrawler.Version;
-import schemacrawler.tools.ai.mcpserver.ExcludeTools;
 import schemacrawler.tools.ai.tools.FunctionDefinition;
 import schemacrawler.tools.ai.tools.FunctionDefinitionRegistry;
 import tools.jackson.databind.JsonNode;
@@ -42,7 +41,6 @@ public class ToolProvider {
 
   @Autowired private FunctionDefinitionRegistry functionDefinitionRegistry;
   @Autowired private ToolHelper toolHelper;
-  @Autowired private ExcludeTools excludeTools;
   @Autowired private boolean isOffline;
 
   @McpTool(
@@ -80,12 +78,6 @@ public class ToolProvider {
     for (final FunctionDefinition<?> functionDefinition :
         functionDefinitionRegistry.getFunctionDefinitions()) {
       final String functionName = functionDefinition.getFunctionName().getName();
-      if (excludeTools == null || excludeTools.excludeTools().contains(functionName)) {
-        LOGGER.log(
-            Level.WARNING,
-            new StringFormat("Excluding tool <%s> since it was on the exclude list", functionName));
-        continue;
-      }
       if (isOffline && functionDefinition.requiresConnection()) {
         LOGGER.log(
             Level.WARNING,

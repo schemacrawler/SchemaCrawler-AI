@@ -8,7 +8,6 @@
 
 package schemacrawler.tools.ai.mcpserver;
 
-import java.util.Collection;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -55,16 +54,14 @@ public class McpServerMain {
   public static void startMcpServer(
       final Catalog catalog,
       final DatabaseConnectionSource databaseConnectionSource,
-      final McpServerTransportType mcpTransport,
-      final Collection<String> excludeTools) {
+      final McpServerTransportType mcpTransport) {
 
     LoggingInitializer.initialize();
 
     final ConfigurableApplicationContext app =
         new SpringApplicationBuilder(McpServer.class)
             .initializers(
-                new McpServerInitializer(
-                    catalog, databaseConnectionSource, mcpTransport, excludeTools, ""))
+                new McpServerInitializer(catalog, databaseConnectionSource, mcpTransport, ""))
             .profiles(mcpTransport.name())
             .run();
 
@@ -113,11 +110,7 @@ public class McpServerMain {
       }
       final McpServerInitializer initializer =
           new McpServerInitializer(
-              catalog,
-              connectionSource,
-              mcpTransport,
-              context.excludeTools(),
-              scContext.databaseDescription());
+              catalog, connectionSource, mcpTransport, scContext.databaseDescription());
 
       final ConfigurableApplicationContext app =
           new SpringApplicationBuilder(McpServer.class)

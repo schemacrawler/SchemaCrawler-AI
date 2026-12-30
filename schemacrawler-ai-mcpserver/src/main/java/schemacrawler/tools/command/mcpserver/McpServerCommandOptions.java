@@ -8,21 +8,16 @@
 
 package schemacrawler.tools.command.mcpserver;
 
-import static java.util.Objects.requireNonNull;
-
-import java.util.Collection;
 import org.jspecify.annotations.NonNull;
 import schemacrawler.tools.ai.mcpserver.McpServerTransportType;
 import schemacrawler.tools.command.CommandOptions;
 
-public record McpServerCommandOptions(
-    @NonNull McpServerTransportType mcpTransport, @NonNull Collection<String> excludeTools)
+public record McpServerCommandOptions(@NonNull McpServerTransportType mcpTransport)
     implements CommandOptions {
 
   public McpServerCommandOptions {
     if (mcpTransport == null || mcpTransport == McpServerTransportType.unknown) {
       throw new IllegalArgumentException("No MCP Server transport specified");
     }
-    requireNonNull(excludeTools, "No exclude tools list provided");
   }
 }

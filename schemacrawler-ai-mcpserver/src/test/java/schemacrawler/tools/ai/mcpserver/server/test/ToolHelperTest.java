@@ -32,7 +32,6 @@ import schemacrawler.ermodel.model.ERModel;
 import schemacrawler.importance.model.ImportanceModel;
 import schemacrawler.schema.Catalog;
 import schemacrawler.test.utility.crawl.LightCatalogUtility;
-import schemacrawler.tools.ai.mcpserver.ExcludeTools;
 import schemacrawler.tools.ai.mcpserver.McpServerTransportType;
 import schemacrawler.tools.ai.mcpserver.server.DatabaseConnectionService;
 import schemacrawler.tools.ai.mcpserver.server.ServerHealth;
@@ -170,11 +169,6 @@ public class ToolHelperTest {
     @Bean
     McpServerTransportType mcpTransport() {
       return McpServerTransportType.http;
-    }
-
-    @Bean
-    ExcludeTools excludeTools() {
-      return new ExcludeTools();
     }
 
     @Bean

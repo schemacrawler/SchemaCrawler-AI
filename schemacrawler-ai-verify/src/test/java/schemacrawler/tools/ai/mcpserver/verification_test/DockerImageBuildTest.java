@@ -100,6 +100,5 @@ public class DockerImageBuildTest {
     assertThat(state.get("_server").asString(), is(SchemaCrawlerAiVersion.version().toString()));
     assertThat(state.get("in-error-state").asBoolean(), is(false));
     assertThat(state.get("transport").asString(), is("http"));
-    assertThat(state.get("exclude-tools").isEmpty(), is(true));
   }
 }

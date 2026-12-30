@@ -15,7 +15,6 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.logging.Level;
@@ -33,7 +32,6 @@ import org.springframework.web.client.RestClient;
 import schemacrawler.ermodel.model.ERModel;
 import schemacrawler.importance.model.ImportanceModel;
 import schemacrawler.schema.Catalog;
-import schemacrawler.tools.ai.mcpserver.ExcludeTools;
 import schemacrawler.tools.ai.mcpserver.McpServerMain.McpServer;
 import schemacrawler.tools.ai.mcpserver.McpServerTransportType;
 import schemacrawler.tools.ai.mcpserver.server.ServerHealth;
@@ -80,11 +78,6 @@ public class SchemaCrawlerMCPServerTest {
     }
 
     @Bean
-    ExcludeTools excludeTools() {
-      return new ExcludeTools();
-    }
-
-    @Bean
     FunctionDefinitionRegistry functionDefinitionRegistry() {
       return FunctionDefinitionRegistry.getFunctionDefinitionRegistry();
     }
@@ -124,7 +117,6 @@ public class SchemaCrawlerMCPServerTest {
     state.put("in-error-state", false);
     state.put("server-uptime", "PT0S");
     state.put("transport", "stdio");
-    state.put("exclude-tools", Collections.emptySet());
     when(serverHealth.currentState()).thenReturn(state);
   }
 
