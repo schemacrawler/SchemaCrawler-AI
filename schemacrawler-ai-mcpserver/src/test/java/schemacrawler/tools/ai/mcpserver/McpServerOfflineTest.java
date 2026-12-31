@@ -14,6 +14,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.modelcontextprotocol.client.McpClient;
 import io.modelcontextprotocol.client.McpSyncClient;
@@ -22,7 +23,6 @@ import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import io.modelcontextprotocol.spec.McpSchema.TextContent;
 import io.modelcontextprotocol.spec.McpSchema.Tool;
-import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -30,19 +30,19 @@ import java.sql.Statement;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.zip.GZIPOutputStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.ConfigurableApplicationContext;
 import schemacrawler.schema.Catalog;
+import schemacrawler.serialization.SnapshotFile;
 import schemacrawler.tools.ai.functions.DiagramFunctionParameters.DiagramType;
 import schemacrawler.tools.options.Config;
 import schemacrawler.tools.options.ConfigUtility;
-import schemacrawler.utility.SerializedCatalogUtility;
 import us.fatehi.utility.datasource.DatabaseConnectionSource;
 
 @DisplayName("MCP server on an offline snapshot")
@@ -103,6 +103,23 @@ public class McpServerOfflineTest {
     }
   }
 
+  @Test
+  @DisplayName("A damaged snapshot is reported by name")
+  void damagedSnapshot() throws Exception {
+    final Path damagedFile = Files.writeString(tempDir.resolve("damaged.ser"), "not a snapshot");
+
+    final Config env = ConfigUtility.newConfig();
+    env.put("SCHCRWLR_SERVER", "offline");
+    env.put("SCHCRWLR_DATABASE", damagedFile.toString());
+
+    try (final SchemaCrawlerContext scContext = new SchemaCrawlerContext(env)) {
+      final RuntimeException exception =
+          assertThrows(RuntimeException.class, scContext::loadCatalog);
+      assertThat(exception.getMessage(), containsString("damaged.ser"));
+      assertThat(exception.getMessage(), containsString("is damaged, or is not a snapshot"));
+    }
+  }
+
   private String callTool(
       final McpSyncClient client, final String name, final Map<String, Object> arguments) {
     final CallToolResult result =
@@ -126,9 +143,7 @@ public class McpServerOfflineTest {
         final Catalog catalog = scContext.loadCatalog();
 
         final Path snapshotFile = tempDir.resolve("snapshot.ser");
-        try (final OutputStream out = new GZIPOutputStream(Files.newOutputStream(snapshotFile))) {
-          SerializedCatalogUtility.saveCatalog(catalog, out);
-        }
+        new SnapshotFile(snapshotFile).save(catalog);
         return snapshotFile;
       }
     }
