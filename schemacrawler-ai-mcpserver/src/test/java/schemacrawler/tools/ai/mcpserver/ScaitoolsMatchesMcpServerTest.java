@@ -68,7 +68,7 @@ public class ScaitoolsMatchesMcpServerTest {
           Map.entry(
               "table_path",
               Map.of(
-                  "source_table_name", ".*\\.BOOKAUTHORS", "target_table_name", ".*\\.AUTHORS")));
+                  "source_table_name", ".*\\.BOOKAUTHORS", "target_table_name", ".*BOOKS\\.AUTHORS")));
 
   private static final Pattern UUID_PATTERN =
       Pattern.compile("\\p{XDigit}{8}(-\\p{XDigit}{4}){3}-\\p{XDigit}{12}");
