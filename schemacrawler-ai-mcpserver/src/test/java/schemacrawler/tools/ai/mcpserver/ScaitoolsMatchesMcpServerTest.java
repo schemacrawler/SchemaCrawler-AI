@@ -25,7 +25,6 @@ import io.modelcontextprotocol.spec.McpSchema.TextContent;
 import io.modelcontextprotocol.spec.McpSchema.Tool;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.OutputStream;
 import java.io.PrintStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -37,18 +36,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
-import java.util.zip.GZIPOutputStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.context.ConfigurableApplicationContext;
+import schemacrawler.serialization.SnapshotFile;
 import schemacrawler.test.utility.WithTestDatabase;
 import schemacrawler.tools.ai.cli.ScaitoolsCommandLine;
 import schemacrawler.tools.options.Config;
 import schemacrawler.tools.options.ConfigUtility;
-import schemacrawler.utility.SerializedCatalogUtility;
 import tools.jackson.databind.JsonNode;
 
 @DisplayName("scaitools gives the same results as the MCP server")
@@ -98,10 +96,8 @@ public class ScaitoolsMatchesMcpServerTest {
   @DisplayName("Every tool, on one snapshot")
   void compareEveryTool(final Connection connection) throws Exception {
     final Path snapshotFile = tempDir.resolve("snapshot.ser");
-    try (final OutputStream out = new GZIPOutputStream(Files.newOutputStream(snapshotFile))) {
-      SerializedCatalogUtility.saveCatalog(
-          getCatalog(connection, schemaCrawlerOptionsWithMaximumSchemaInfoLevel), out);
-    }
+    new SnapshotFile(snapshotFile)
+        .save(getCatalog(connection, schemaCrawlerOptionsWithMaximumSchemaInfoLevel));
 
     final Config env = ConfigUtility.newConfig();
     env.put("SCHCRWLR_SERVER", "offline");
